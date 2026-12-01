@@ -92,7 +92,7 @@ resize();
 const loader = new GLTFLoader();
 
 loader.load(
-  "assets/flip_phone.glb",
+  "assets/telescope.glb",
   (gltf) => {
     const modelGroup = new THREE.Group();
     modelGroup.add(gltf.scene);
