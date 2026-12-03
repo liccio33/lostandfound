@@ -357,3 +357,55 @@ body {
 .stage {
   z-index: 1;
 }
+
+/* ================= 手机相册 ================= */
+
+.phone-gallery {
+  display: grid;
+  grid-template-rows:
+    calc(var(--u) * 10)
+    minmax(0, 1fr)
+    auto;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  background: #000;
+}
+
+.phone-photo-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 0;
+  padding: calc(var(--u) * 3);
+  overflow: hidden;
+}
+
+.phone-photo {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  object-fit: contain;
+}
+
+.phone-photo-name {
+  padding: calc(var(--u) * 3);
+  color: #ccc;
+  text-align: center;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-photo {
+  image-rendering: pixelated;
+}

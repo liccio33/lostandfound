@@ -42,6 +42,39 @@
     { name: "MOM",     number: "555 0101", note: "DIALED YESTERDAY" },
   ];
 
+const PICTURES = [
+  {
+    src: "assets/mount.jpg"
+  },
+  {
+    src: "assets/cat.jpg"
+  },
+  {
+    src: "assets/run.jpg"
+  },
+  {
+    src: "assets/pizza.jpg"
+  },
+  {
+    src: "assets/snow.jpg"
+  },
+  {
+    src: "assets/roadtrip.jpg"
+  },
+  {
+    src: "assets/beach.jpg"
+  },
+  {
+    src: "assets/cloud.jpg"
+  },
+  {
+    src: "assets/city.jpg"
+  },
+    {
+    src: "assets/finger.jpg"
+  }
+];
+
   const NOTES = [
     { title: "NOTE 1", text: "DON'T FORGET TO LOOK UP TONIGHT." },
   ];
@@ -63,7 +96,12 @@
       items: () => CALL_LOG.map((c) => ({ label: c.name, number: c.number, text: c.name + "\n" + c.number + "\n" + c.note })) },
     { id: "note", label: "NOTE", title: "NOTES", type: "list",
       items: () => NOTES.map((n) => ({ label: n.title, text: n.text })) },
-    { id: "pics", label: "PICS", title: "PICTURES", type: "text", text: "NO PICTURES" },
+    {
+      id: "pics",
+      label: "PICS",
+      title: "PICTURES",
+      type: "gallery"
+    },
     { id: "clok", label: "CLOK", title: "CLOCK", type: "clock" },
     { id: "scop", label: "SCOP", title: "SCOPE", type: "text", text: "NO SIGNAL" },
     { id: "sets", label: "SETS", title: "SETTINGS", type: "list",
@@ -131,11 +169,31 @@
   function back() { if (stack.length > 1) leave(stack.pop()); draw(); }
   function home() { stack.forEach(leave); stack = [{ name: "home" }]; draw(); }
 
-  function openApp(app) {
-    if (app.type === "list") go({ name: "list", app, items: app.items(), sel: 0, top: 0 });
-    else if (app.type === "clock") go({ name: "clock" });
-    else go({ name: "text", title: app.title, lines: wrap(app.text), top: 0 });
+function openApp(app) {
+  if (app.type === "gallery") {
+    go({
+      name: "gallery",
+      index: 0
+    });
+  } else if (app.type === "list") {
+    go({
+      name: "list",
+      app,
+      items: app.items(),
+      sel: 0,
+      top: 0
+    });
+  } else if (app.type === "clock") {
+    go({ name: "clock" });
+  } else {
+    go({
+      name: "text",
+      title: app.title,
+      lines: wrap(app.text),
+      top: 0
+    });
   }
+}
 
   function startCall(number, name) {
     const digits = digitsOf(number);
@@ -151,6 +209,71 @@
 
   // ---------- 每个画面：怎么画 + 按键怎么响应 ----------
   const SCREENS = {
+gallery: {
+  view(s) {
+    if (!PICTURES.length) {
+      return {
+        html: '<div class="empty">NO PICTURES</div>',
+        soft: ["", "BACK"]
+      };
+    }
+
+    const picture = PICTURES[s.index];
+
+    return {
+      html: `
+        <div class="phone-gallery">
+          <div class="title">
+            <span>PICS</span>
+            <span>${s.index + 1}/${PICTURES.length}</span>
+          </div>
+
+          <div class="phone-photo-area">
+            <img
+              class="phone-photo"
+              src="${esc(picture.src)}"
+              alt="${esc(picture.name)}"
+            >
+          </div>
+
+          <div class="phone-photo-name">
+            ${esc(picture.name)}
+          </div>
+        </div>
+      `,
+      soft: ["NEXT", "BACK"]
+    };
+  },
+
+  key(s, k) {
+    if (k === "soft-r" || k === "c") {
+      return back();
+    }
+
+    if (k === "end") {
+      return home();
+    }
+
+    if (!PICTURES.length) return;
+
+    if (
+      k === "right" ||
+      k === "down" ||
+      k === "soft-l" ||
+      k === "ok"
+    ) {
+      s.index = (s.index + 1) % PICTURES.length;
+    } else if (k === "left" || k === "up") {
+      s.index =
+        (s.index - 1 + PICTURES.length) % PICTURES.length;
+    } else {
+      return;
+    }
+
+    draw();
+  }
+},
+
     home: {
       view() {
         const t = clock();
@@ -279,11 +402,114 @@
     },
   };
 
+function applyPhotoFilter() {
+  const CONTRAST = 1.8;   // 对比度：1 正常，越大黑白反差越强
+const BRIGHTNESS = -10;   // 亮度：正数变亮，负数变暗，例如 20 / -20
+const DITHER = 40;      // 点阵颗粒：0 关闭，越大越明显
+const GRAY_LEVELS = 5;  // 灰阶数量：2 纯黑白，4 四级灰，8 更细腻
+  const image = viewEl.querySelector("img.phone-photo");
+  if (!image) return;
+
+  function convert() {
+    if (!image.naturalWidth || !image.isConnected) return;
+
+    // 数值越小，像素块越大
+    const resolution = 48;
+
+    const scale =
+      resolution /
+      Math.max(image.naturalWidth, image.naturalHeight);
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = Math.max(
+      1,
+      Math.round(image.naturalWidth * scale)
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(image.naturalHeight * scale)
+    );
+
+    canvas.className = "phone-photo";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", image.alt);
+
+    const ctx = canvas.getContext("2d");
+
+    // 透明区域铺黑底
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    const pixels = ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    // 有序抖动，形成老式屏幕的像素颗粒
+    const pattern = [
+      0, 8, 2, 10,
+      12, 4, 14, 6,
+      3, 11, 1, 9,
+      15, 7, 13, 5
+    ];
+
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const i = (y * canvas.width + x) * 4;
+
+        let gray =
+          pixels.data[i] * 0.299 +
+          pixels.data[i + 1] * 0.587 +
+          pixels.data[i + 2] * 0.114;
+
+        // 对比度
+gray = (gray - 128) * CONTRAST + 128 + BRIGHTNESS;
+
+const noise =
+  (pattern[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * DITHER;
+
+gray = Math.max(0, Math.min(255, gray + noise));
+
+const step = 255 / (GRAY_LEVELS - 1);
+gray = Math.round(gray / step) * step;
+
+        pixels.data[i] = gray;
+        pixels.data[i + 1] = gray;
+        pixels.data[i + 2] = gray;
+      }
+    }
+
+    ctx.putImageData(pixels, 0, 0);
+    image.replaceWith(canvas);
+  }
+
+  image.addEventListener("load", convert, { once: true });
+
+  if (image.complete && image.naturalWidth) {
+    convert();
+  }
+}
+
   function draw() {
     const s = current();
     const v = SCREENS[s.name].view(s);
     viewEl.className = "view s-" + s.name;
     viewEl.innerHTML = v.html;
+    if (s.name === "gallery") {
+  applyPhotoFilter();
+}
     softL.textContent = v.soft[0];
     softR.textContent = v.soft[1];
   }
