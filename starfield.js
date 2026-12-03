@@ -322,6 +322,20 @@ let isTyping = false;
 let currentLine = "";
 let dialogueFinished = false;
 
+const dialogueHistory = [];
+const recordedDialogueIndexes = new Set();
+
+function sendDialogueHistory() {
+  document.querySelector("#window-frame")
+    ?.contentWindow?.postMessage(
+      {
+        type: "dialogue-history",
+        entries: dialogueHistory
+      },
+      "*"
+    );
+}
+
 function finishTyping() {
   clearInterval(typingTimer);
 
@@ -330,7 +344,29 @@ function finishTyping() {
 
   dialogueText.textContent = currentLine;
   dialogueBox.classList.remove("is-typing");
+
+  // 每一句只记录一次
+  if (!recordedDialogueIndexes.has(dialogueIndex)) {
+    recordedDialogueIndexes.add(dialogueIndex);
+
+    dialogueHistory.push({
+      speaker: "MANAGER",
+      text: currentLine
+    });
+
+    sendDialogueHistory();
+  }
 }
+
+window.addEventListener("message", event => {
+  const frame = document.querySelector("#window-frame");
+
+  if (event.source !== frame?.contentWindow) return;
+
+  if (event.data?.type === "request-dialogue-history") {
+    sendDialogueHistory();
+  }
+});
 
 function showDialogueLine(line) {
   clearInterval(typingTimer);

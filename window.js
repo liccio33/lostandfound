@@ -166,3 +166,75 @@ if (document.readyState === "loading") {
 } else {
   initAllScrolls();
 }
+
+function setupDialogueHistory() {
+  const historyButton = document.querySelector("#history-toggle");
+  const log = document.querySelector("#log");
+  const historyWindow = log?.closest(".win");
+
+  if (!historyButton || !log || !historyWindow) return;
+
+  // 清除原来写在 HTML 中的示例对话
+  log.replaceChildren();
+
+  function setHistoryOpen(open) {
+    historyWindow.classList.toggle("history-open", open);
+
+    historyButton.setAttribute(
+      "aria-expanded",
+      String(open)
+    );
+
+    if (open) {
+      historyWindow.style.zIndex = "9999";
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  historyButton.addEventListener("click", () => {
+    const open = historyWindow.classList.contains("history-open");
+    setHistoryOpen(!open);
+  });
+
+  historyWindow
+    .querySelector(".win-btn.close")
+    ?.addEventListener("click", () => {
+      setHistoryOpen(false);
+    });
+
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      setHistoryOpen(false);
+    }
+  });
+
+  // 接收 starfield 发来的真实对话记录
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent) return;
+    if (event.data?.type !== "dialogue-history") return;
+    if (!Array.isArray(event.data.entries)) return;
+
+    log.replaceChildren();
+
+    for (const entry of event.data.entries) {
+      addDialogue(log, entry.speaker, entry.text);
+    }
+
+    log.scrollTop = log.scrollHeight;
+  });
+
+  // iframe 加载完成后，主动索取已有记录
+  window.parent.postMessage(
+    { type: "request-dialogue-history" },
+    "*"
+  );
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    setupDialogueHistory
+  );
+} else {
+  setupDialogueHistory();
+}

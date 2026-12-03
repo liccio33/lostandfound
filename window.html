@@ -92,5 +92,44 @@
 
 <script src="window.js"></script>
 
+<button
+  id="history-toggle"
+  type="button"
+  aria-label="Dialogue history"
+  aria-expanded="false"
+>
+  <svg
+    viewBox="0 0 36 28"
+    xmlns="http://www.w3.org/2000/svg"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+  >
+    <!-- 灰色像素投影 -->
+    <path
+      fill="#808080"
+      transform="translate(2 2)"
+      d="M4 0H30V2H32V4H34V18H32V20H14V22H12V24H4V22H8V20H4V18H2V4H4Z"
+    />
+
+    <!-- 黑色轮廓 -->
+    <path
+      fill="#111"
+      d="M4 0H30V2H32V4H34V18H32V20H14V22H12V24H4V22H8V20H4V18H2V4H4Z"
+    />
+
+    <!-- 白色内部 -->
+    <path
+      fill="#fff"
+      d="M4 4H6V2H28V4H30V6H32V16H30V18H12V20H10V22H8V18H6V16H4Z"
+    />
+
+    <!-- 三个像素点 -->
+    <path
+      fill="#111"
+      d="M10 9H13V12H10Z M17 9H20V12H17Z M24 9H27V12H24Z"
+    />
+  </svg>
+</button>
+
 </body>
 </html>

@@ -302,3 +302,45 @@
   background: #000;
   box-shadow: inset 0 0 0 var(--u) #fff;
 }
+
+/* 文字记录窗口默认收起 */
+.win:has(#log) {
+  display: none;
+}
+
+.win:has(#log).history-open {
+  display: flex;
+}
+
+/* 像素对话记录图标 */
+#history-toggle {
+  position: fixed;
+  right: 28px;
+  top: 28px;
+  z-index: 10000;
+
+  width: 90px;
+  height: 70px;
+
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#history-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#history-toggle:active svg {
+  transform: translate(2px, 2px);
+}
+
+#history-toggle:focus-visible {
+  outline: 2px dashed #fff;
+  outline-offset: 4px;
+}
