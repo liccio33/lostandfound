@@ -158,6 +158,31 @@
     Object.assign(target, positions[i]);
   });
 
+  const descriptions = [
+  {
+    description:
+      "A ringed planet in Earth's solar system.",
+    note:
+      "Humans could see its rings through small telescopes."
+  },
+  {
+    description:
+      "A neighbouring spiral galaxy containing billions of stars.",
+    note:
+      "Its light travelled for millions of years before reaching Earth."
+  },
+  {
+    description:
+      "Earth's only natural satellite.",
+    note:
+      "Humans watched its phases, imagined stories, and eventually walked on its surface."
+  }
+];
+
+TARGETS.forEach((target, i) => {
+  Object.assign(target, descriptions[i]);
+});
+
   /* ---------- 两个信息窗口 ---------- */
 
   const picEl = document.getElementById("picture");
@@ -291,83 +316,111 @@
     }
   }
 
-  function drawData(focus, mag) {
-    const ctx = dataCtx;
+  // 将文字自动换行，继续使用原版 3×5 像素字体
+function paragraph(ctx, str, x, y, maxWidth, color) {
+  const words = str.toUpperCase().split(/\s+/);
+  let line = "";
 
-    clearPanel(ctx);
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
 
-    const target = index >= 0 ? TARGETS[index] : null;
-
-    // 聚焦成功前隐藏天体身份和数据
-    const fields = [
-      ["TARGET", locked ? target.name : "---"],
-      ["TYPE", locked ? target.type : "---"],
-      ["DIST", locked ? target.dist : "---"],
-      ["MAG", locked ? target.mag : "---"],
-      ["TEMP", locked ? target.temp : "---"]
-    ];
-
-    let y = 3;
-
-    for (const [key, value] of fields) {
-      text(ctx, key, 2, y, gray(150));
-      text(ctx, value, 2, y + 6, gray(230));
-
-      ctx.fillStyle = gray(40);
-      ctx.fillRect(2, y + 12, 62, 1);
-
-      y += 14;
+    if (textWidth(next) > maxWidth && line) {
+      text(ctx, line, x, y, color);
+      y += 7;
+      line = word;
+    } else {
+      line = next;
     }
+  }
 
-    text(ctx, "RA", 2, y, gray(150));
-    text(
+  if (line) {
+    text(ctx, line, x, y, color);
+    y += 7;
+  }
+
+  return y;
+}
+
+function drawData(focus, mag) {
+  const ctx = dataCtx;
+
+  clearPanel(ctx);
+
+  if (index < 0) {
+    text(ctx, "SEARCHING...", 2, 3, gray(230));
+
+    paragraph(
       ctx,
-      locked ? target.ra : "--",
-      18,
-      y,
-      gray(230)
+      "Move the telescope to find a celestial object.",
+      2, 17, 62, gray(170)
     );
 
-    text(ctx, "DEC", 2, y + 7, gray(150));
-    text(
-      ctx,
-      locked ? target.dec : "--",
-      18,
-      y + 7,
-      gray(230)
-    );
+    return;
+  }
 
-    ctx.fillStyle = gray(40);
-    ctx.fillRect(2, y + 14, 62, 1);
+  if (!locked) {
+    text(ctx, "SIGNAL DETECTED", 2, 3, gray(230));
+
+    paragraph(
+      ctx,
+      "Keep the object near the centre. Turn the rings to focus.",
+      2, 17, 62, gray(170)
+    );
 
     meter(
       ctx,
       "FOCUS",
       `${Math.round(focus)}%`,
       focus / 100,
-      88
+      108
     );
 
-    const zoomFraction =
-      (Math.log(mag) - Math.log(0.3)) /
-      (Math.log(3.5) - Math.log(0.3));
-
-    meter(
-      ctx,
-      "ZOOM",
-      `X${mag.toFixed(1)}`,
-      zoomFraction,
-      104
-    );
-
-    const state =
-      locked ? "LOCKED" :
-      target ? "FOCUSING" :
-      "SEARCHING";
-
-    text(ctx, "AIM", 2, 122, gray(150));
-    text(ctx, state, 18, 122, gray(230));
+    return;
   }
+
+  const target = TARGETS[index];
+
+  // 上方：原版数字信息
+  const rows = [
+    ["DIST", target.dist],
+    ["MAG", target.mag],
+    ["TEMP", target.temp],
+    ["RA", target.ra],
+    ["DEC", target.dec]
+  ];
+
+  let y = 3;
+
+  for (const [label, value] of rows) {
+    text(ctx, label, 2, y, gray(150));
+
+    text(
+      ctx,
+      value,
+      64 - textWidth(value),
+      y,
+      gray(230)
+    );
+
+    y += 9;
+  }
+
+  ctx.fillStyle = gray(60);
+  ctx.fillRect(2, y, 62, 1);
+
+  // 下方：简介
+  y = paragraph(
+    ctx,
+    target.description,
+    2, y + 7, 62, gray(230)
+  );
+
+  paragraph(
+    ctx,
+    target.note,
+    2, y + 5, 62, gray(160)
+  );
+}
 
   /* ---------- 将原版天体图放入镜头 ---------- */
 
