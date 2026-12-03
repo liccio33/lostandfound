@@ -3,15 +3,15 @@ const canvas = document.getElementById("sky");
 const ctx = canvas.getContext("2d");
 
 // ---------- 对焦环设置 ----------
-const RING_BLOCK = 2;
+const RING_BLOCK = 3;           // 1 块 = 3 个画布像素 = 页面上的 1 格，所以环的像素永远是整数倍
 
 // 顺序是：[外层厚度, 内层厚度]，单位是像素块
-const RING_THICKNESSES = [6, 9];
+const RING_THICKNESSES = [6, 6];
 const RING_COUNT = RING_THICKNESSES.length;
 const RING_GAP_BLOCKS = 1;
 
 // 固定最内层的内缘位置
-const INNERMOST_INSET_BLOCKS = 14;
+const INNERMOST_INSET_BLOCKS = 13;
 
 const TICK_DEG = 6;
 const TICK_LONG_EVERY = 5;
@@ -49,51 +49,127 @@ function getInnermostRadius(radius) {
   return getRingBounds(radius, RING_COUNT - 1).inner;
 }
 
-// 创建两层白色像素圆环
-function makeRing() {
-  const n = Math.round(canvas.width / RING_BLOCK);
-  const ringCanvas = document.createElement("canvas");
-  ringCanvas.width = ringCanvas.height = n;
+// ================= 两层灰色胶圈（带刻度）=================
+// 圈的位置、大小、转动逻辑都没变，只是画法换了：
+//   灰色的圈面 + 一圈细细的高光线和阴影线（光从左上方来），和手机、八音盒的窗口是同一种画法
+//   内层：完整的刻度；外层：只有少数长刻度，加一排细密的防滑小点
+//   刻度是"刻进去"的：深色的槽，右下边有一条亮边
+const LIGHT_X = -Math.SQRT1_2;   // 光的方向（指向左上）
+const LIGHT_Y = -Math.SQRT1_2;
+const GRIP_DEG = 3;              // 外层防滑小点的间距（度）
 
-  const ringCtx = ringCanvas.getContext("2d");
-  const image = ringCtx.createImageData(n, n);
-  const center = n / 2;
-  const radius = n * 0.49;
+const ringN = Math.round(canvas.width / RING_BLOCK);
+const ringCanvas = document.createElement("canvas");
+ringCanvas.width = ringCanvas.height = ringN;
+const ringCtx = ringCanvas.getContext("2d");
+const ringImage = ringCtx.createImageData(ringN, ringN);
+
+// 每个像素块只要算一次的信息
+const ringCells = (() => {
+  const n = ringN, center = n / 2, radius = n * 0.49;
+  const bounds = Array.from({ length: RING_COUNT }, (_, i) => getRingBounds(radius, i, 1));
+  const innerEdge = bounds[RING_COUNT - 1].inner, outerEdge = bounds[0].outer;
+  const cells = new Array(n * n);
 
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      const distance = Math.hypot(
-        x + 0.5 - center,
-        y + 0.5 - center
-      );
+      const dx = x + 0.5 - center, dy = y + 0.5 - center;
+      const d = Math.hypot(dx, dy);
+      const cell = {
+        ring: -1, kind: 0, d, theta: Math.atan2(dy, dx),
+        lit: (dx * LIGHT_X + dy * LIGHT_Y) / (d || 1), inner: 0, outer: 0
+      };
 
-      for (let ringIndex = 0; ringIndex < RING_COUNT; ringIndex++) {
-        const { inner, outer } =
-          getRingBounds(radius, ringIndex, 1);
-
-        if (distance >= inner && distance <= outer) {
-          const pixel = (y * n + x) * 4;
-          image.data[pixel] = 255;
-          image.data[pixel + 1] = 255;
-          image.data[pixel + 2] = 255;
-          image.data[pixel + 3] = 255;
-          break;
+      for (let i = 0; i < RING_COUNT; i++) {
+        if (d >= bounds[i].inner && d <= bounds[i].outer) {
+          cell.ring = i; cell.inner = bounds[i].inner; cell.outer = bounds[i].outer;
         }
       }
+
+      if (cell.ring === -1) {
+        if (d < innerEdge && d >= innerEdge - 1) cell.kind = 3;                              // 玻璃边上一圈黑
+        else if (RING_COUNT > 1 && d > bounds[RING_COUNT - 1].outer && d < bounds[0].inner) cell.kind = 1;   // 缝
+        else if (d > outerEdge && d <= outerEdge + 1) cell.kind = 2;                         // 外描边
+      }
+      cells[y * n + x] = cell;
     }
   }
+  return cells;
+})();
 
-  ringCtx.putImageData(image, 0, 0);
-  return ringCanvas;
+const mod30 = (k) => ((k % TICK_LONG_EVERY) + TICK_LONG_EVERY) % TICK_LONG_EVERY;
+let ringKey = "";
+
+// 按两个环当前的角度，把整个灰色双环画到 ringCanvas 上（角度没变就不重画）
+function renderRings() {
+  const key = ringAngles.map((a) => a.toFixed(4)).join();
+  if (key === ringKey) return;
+  ringKey = key;
+
+  const n = ringN, data = ringImage.data;
+  const tickRad = (TICK_DEG * Math.PI) / 180;
+
+  // 第一步：哪些块是"刻进去的刻度"
+  const tick = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) {
+    const c = ringCells[i];
+    if (c.ring === -1) continue;
+    const isInner = c.ring === RING_COUNT - 1;
+    const pos = (c.theta - ringAngles[c.ring] + Math.PI / 2) / tickRad;     // 0 号刻度在正上方
+    const k = Math.round(pos);
+    const arc = Math.abs(pos - k) * tickRad * c.d;                          // 离刻度中心几个块远
+    const isLong = mod30(k) === 0;
+    if (!isInner && !isLong) continue;                                      // 外层只刻长刻度
+    const length = isLong ? (isInner ? 3 : 2) : 2;
+    const from = isInner ? c.d - c.inner : c.outer - c.d;                   // 内层从里往外刻，外层从外往里刻
+    if (arc <= 0.5 && from >= 1.1 && from <= length + 1.1) tick[i] = 1;
+  }
+
+  // 第二步：逐块上色
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const i = y * n + x, c = ringCells[i], p = i * 4;
+      let g = -1;                                                           // -1 表示透明
+
+      if (c.ring !== -1) {
+        const eOut = c.outer - c.d, eIn = c.d - c.inner;
+        const bright = c.lit > 0.25, dark = c.lit < -0.25;
+        if (eOut < 1) g = bright ? 255 : dark ? 128 : 223;                  // 外缘：朝光的一侧亮，背光的一侧暗
+        else if (eIn < 1) g = bright ? 128 : dark ? 255 : 223;              // 内缘：和外缘相反
+        else {
+          g = 192;                                                          // 圈面
+          if (c.ring === 0) {                                               // 外层：中间一排细密的小点
+            const mid = (c.inner + c.outer) / 2;
+            if (Math.abs(c.d - mid) < 1) {
+              const kk = (((c.theta - ringAngles[0]) * 180) / Math.PI / GRIP_DEG);
+              if (Math.abs(kk - Math.round(kk)) < 0.18) g = 150;
+            }
+          }
+        }
+        if (tick[i]) g = 96;
+        else if (g === 192 || g === 150) {                                  // 刻度右下边的亮边
+          const ux = x - 1, uy = y - 1;
+          if (ux >= 0 && uy >= 0 && tick[uy * n + ux]) g = 255;
+        }
+      } else if (c.kind === 3) g = 6;
+      else if (c.kind === 1) g = 8;
+      else if (c.kind === 2) g = 10;
+
+      if (g < 0) { data[p + 3] = 0; continue; }
+      data[p] = data[p + 1] = data[p + 2] = g;
+      data[p + 3] = 255;
+    }
+  }
+  ringCtx.putImageData(ringImage, 0, 0);
 }
-
-const ringCanvas = makeRing();
 
 // 两个刻度环可以连续旋转；zoomTarget 是当前倍率下的最佳对焦位置
 let zoomTarget = 0.5;
 const ringAngles = Array(RING_COUNT).fill(0);
 
 let magnification = 1;
+let lastFocus = 0;        // 最近一次画面的清晰度（0~100）
+let lastReveal = 0;       // 最近一次画面里星图出现的程度（0~1）
 let cameraX = 0;
 let cameraY = 0;
 let seed = 82931;
@@ -150,73 +226,31 @@ function getFocusLevel() {
   return 22 + 78 * (1 + Math.cos(phase)) / 2;
 }
 
-// 在每一层白色圆环上画刻度
-function drawTicks(center, radius, ringIndex) {
-  const block = RING_BLOCK;
-  const { inner, outer } = getRingBounds(radius, ringIndex);
-  const count = Math.round(360 / TICK_DEG);
-
-  ctx.save();
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.fillStyle = "#070808";
-
-  for (let i = 0; i < count; i++) {
-    const angle =
-      (i * TICK_DEG * Math.PI) / 180 +
-      ringAngles[ringIndex] -
-      Math.PI / 2;
-
-    const length = i % TICK_LONG_EVERY === 0 ? 3 : 2;
-
-    for (let j = 0; j < length; j++) {
-      const distance = inner + block * (1.5 + j);
-
-      if (distance > outer) break;
-
-      const x =
-        Math.floor((center + distance * Math.cos(angle)) / block) *
-        block;
-      const y =
-        Math.floor((center + distance * Math.sin(angle)) / block) *
-        block;
-
-      ctx.fillRect(x, y, block, block);
-    }
-  }
-
-  ctx.restore();
-}
-
-// 固定在顶部的白色三角形指示标记
+// 固定在顶部的指示三角：左边亮、右边暗，指着当前读数
 function drawIndicator(center, radius) {
-  const { outer } = getRingBounds(radius, 0);
+  const { outer } = getRingBounds(radius, RING_COUNT - 1);       // 内层环的外缘
   const block = RING_BLOCK;
-  const top =
-    Math.floor((center - outer) / block) * block + 16 * block;
+  const top = Math.floor((center - outer) / block) * block + 3 * block;
 
-  const rows = [12, 10, 8, 6, 4, 2, 1];
-  const outlineRows = [14, 14, 14, 12, 10, 8, 6, 4, 3];
+  const rows = [9, 7, 5, 3, 1];
+  const outline = [11, 11, 9, 7, 5, 3];
 
-  // 先画黑色描边
-  ctx.fillStyle = "#070808";
-  outlineRows.forEach((width, index) => {
-    ctx.fillRect(
-      center - (width * block) / 2,
-      top - block + index * block,
-      width * block,
-      block
-    );
+  // 先画一圈深色描边
+  ctx.fillStyle = "#0a0a0a";
+  outline.forEach((width, index) => {
+    ctx.fillRect(center - (width * block) / 2, top - block + index * block, width * block, block);
   });
 
-  // 再画白色三角形
-  ctx.fillStyle = "#fff";
+  // 再画三角：左半边白、中线浅灰、右半边深灰
   rows.forEach((width, index) => {
-    ctx.fillRect(
-      center - (width * block) / 2,
-      top + index * block,
-      width * block,
-      block
-    );
+    const half = Math.floor(width / 2);
+    const y = top + index * block;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(center - half * block, y, half * block, block);
+    ctx.fillStyle = "#c0c0c0";
+    ctx.fillRect(center, y, block, block);
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(center + block, y, half * block, block);
   });
 }
 
@@ -273,6 +307,10 @@ function draw() {
   const focusFade = smoothstep((focus - 8) / 88);
   const reveal = alignmentFade * focusFade;
 
+  // 记下当前的清晰度和星图出现程度，旁边的数据窗口（panels.js）会读它们
+  lastFocus = focus;
+  lastReveal = reveal;
+
   if (reveal > 0.005) {
     ctx.filter = `blur(${(1 - reveal) * 2}px)`;
     ctx.globalAlpha = Math.min(0.85, reveal);
@@ -326,16 +364,23 @@ function draw() {
 
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, size, size);
+
+  // 玻璃上左上方的两道淡淡的弧形反光（一小块一小块地画，保持像素风格）
+  ctx.fillStyle = "rgba(255,255,255,0.3)";
+  for (const [r, from, to] of [[0.9, -170, -110], [0.9, -100, -91], [0.8, -158, -134]]) {
+    for (let deg = from; deg <= to; deg += 0.7) {
+      const a = (deg * Math.PI) / 180;
+      const gx = Math.round((center + innerRadius * r * Math.cos(a)) / RING_BLOCK) * RING_BLOCK;
+      const gy = Math.round((center + innerRadius * r * Math.sin(a)) / RING_BLOCK) * RING_BLOCK;
+      ctx.fillRect(gx, gy, RING_BLOCK, RING_BLOCK);
+    }
+  }
   ctx.restore();
 
-  // 画两层圆环
+  // 画两层灰色圆环（刻度、防滑小点都已经画在环上了）
+  renderRings();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(ringCanvas, 0, 0, canvas.width, canvas.height);
-
-  // 每一层都画自己的刻度
-  for (let ringIndex = 0; ringIndex < RING_COUNT; ringIndex++) {
-    drawTicks(center, radius, ringIndex);
-  }
 
   // 固定指示三角形
   drawIndicator(center, radius);

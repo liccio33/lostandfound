@@ -4,18 +4,73 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Telescope</title>
+<link rel="stylesheet" href="window.css" />
 <link rel="stylesheet" href="telescope.css" />
 </head>
 <body>
+
+<main class="stage">
+
+  <!-- 左：星球 / 星系图片 -->
+  <div class="win panel-left" aria-label="Object picture">
+    <div class="win-title">
+      <span class="win-icon"></span>
+      <span class="win-btns">
+        <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
+        <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
+        <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
+      </span>
+    </div>
+    <div class="win-body">
+      <div class="win-content panel">
+        <canvas id="picture" width="66" height="128" role="img"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中：镜头（id 和结构和原来一样，telescope.js 照常使用） -->
   <div class="view" id="view">
     <canvas id="sky" width="480" height="480"></canvas>
     <div class="controls">
-      <button id="zoomOut" aria-label="Zoom out">−</button>
+      <button id="zoomOut" aria-label="Zoom out">-</button>
       <span class="zoom" id="zoom">×1.0</span>
       <button id="zoomIn" aria-label="Zoom in">+</button>
     </div>
   </div>
 
-  <script src="telescope.js"></script>
+  <!-- 右：数据 -->
+  <div class="win panel-right" aria-label="Object data">
+    <div class="win-title">
+      <span class="win-icon"></span>
+      <span class="win-btns">
+        <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
+        <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
+        <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
+      </span>
+    </div>
+    <div class="win-body">
+      <div class="win-content panel">
+        <canvas id="data" width="66" height="128" role="img" aria-label="Object data and telescope readings"></canvas>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- 让整个页面按整数倍缩放，像素点大小一致，也不会出现滚动条 -->
+<script>
+  (function () {
+    function fit() {
+      var dpr = window.devicePixelRatio || 1;
+      var s = Math.max(1, Math.floor(Math.min(window.innerWidth * dpr / 320, window.innerHeight * dpr / 180)));
+      document.documentElement.style.setProperty("--px", s / dpr + "px");
+    }
+    fit();
+    window.addEventListener("resize", fit);
+  })();
+</script>
+
+<script src="telescope.js"></script>
+<script src="panels.js"></script>
 </body>
 </html>

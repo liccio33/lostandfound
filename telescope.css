@@ -1,22 +1,39 @@
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
-
+/* ===== 望远镜页面（和手机、八音盒同一个风格）=====
+   需要和 window.css 放在同一个文件夹里：两边小窗口的边框、标题栏、按钮用它的样式。
+   整个页面按一个 320×180 的"像素格子"来排版，telescope.html 里的小脚本会算出整数倍的 --px，
+   所以不管屏幕多大，像素点大小都一样，也不会出现滚动条。
+*/
 * { box-sizing: border-box; }
 
-body {
-  width: 100vw;
-  height: 100vh;
+html, body {
+  height: 100%;
   margin: 0;
-  overflow: hidden;
+  overflow: hidden;               /* 不让页面滚动 */
+  background: #101010;
+}
+body {
   display: grid;
   place-items: center;
-  background: #101010;
-  font-family: "Press Start 2P", "Courier New", monospace;
+  font-family: var(--font);
 }
 
-.view {
+.stage {
+  --u: var(--px);
   position: relative;
-  width: min(88vmin, 92vw, 92vh);
-  aspect-ratio: 1;
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 180);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage *, .stage *::before, .stage *::after { box-sizing: border-box; }
+
+/* ---------- 中间的镜头 ---------- */
+.view {
+  position: absolute;
+  left: calc(var(--u) * 80);
+  top: calc(var(--u) * 10);
+  width: calc(var(--u) * 160);      /* 画布 480 → 160 格，3 个画布像素正好是 1 格 */
+  height: calc(var(--u) * 160);
   overflow: hidden;
   cursor: crosshair;
   touch-action: none;
@@ -29,44 +46,77 @@ canvas {
   image-rendering: pixelated;
 }
 
+/* 镜头下方的缩放按钮：和窗口里一样的凸起灰色按钮 */
 .controls {
   position: absolute;
   left: 50%;
-  bottom: 12%;
+  bottom: 20%;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: calc(var(--u) * 6);
   transform: translateX(-50%);
-  opacity: .52;
+  opacity: .85;
   transition: opacity .2s;
 }
+.view:hover .controls { opacity: 1; }
 
-.view:hover .controls { opacity: .9; }
-
-button {
-  width: 27px;
-  height: 25px;
+.controls button {
+  --face: #c0c0c0;
+  --raised:
+    inset calc(var(--u) * -1) calc(var(--u) * -1) #0a0a0a,
+    inset var(--u) var(--u) #fff,
+    inset calc(var(--u) * -2) calc(var(--u) * -2) #808080,
+    inset calc(var(--u) * 2) calc(var(--u) * 2) #dfdfdf;
+  --pressed:
+    inset calc(var(--u) * -1) calc(var(--u) * -1) #fff,
+    inset var(--u) var(--u) #0a0a0a,
+    inset calc(var(--u) * -2) calc(var(--u) * -2) #dfdfdf,
+    inset calc(var(--u) * 2) calc(var(--u) * 2) #808080;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 12);
   padding: 0;
   border: 0;
-  background: #101111;
-  color: #e2e4dc;
+  color: #0a0a0a;
+  background: var(--face);
+  box-shadow: var(--raised);
+  font: calc(var(--u) * 8)/1 var(--font);
   cursor: pointer;
-  font: 10px "Press Start 2P", "Courier New", monospace;
-  box-shadow:
-    0 -2px 0 #e2e4dc, 0 2px 0 #e2e4dc,
-    -2px 0 0 #e2e4dc, 2px 0 0 #e2e4dc;
+  touch-action: manipulation;
 }
-
-button:hover { background: #303330; }
+.controls button:active {
+  padding: calc(var(--u) * 2) 0 0 calc(var(--u) * 2);
+  box-shadow: var(--pressed);
+}
 
 .zoom {
-  min-width: 48px;
-  color: #d6d9d1;
-  font-size: 10px;
+  min-width: calc(var(--u) * 26);
+  color: #c0c0c0;
+  font: calc(var(--u) * 8)/1 var(--font);
   text-align: center;
-  text-shadow: 0 1px 3px #000;
 }
 
-@media (max-width: 600px) {
-  .view { width: min(92vmin, 94vw, 94vh); }
+/* ---------- 两边的小窗口 ---------- */
+.win.panel-left, .win.panel-right {
+  top: calc(var(--u) * 14);
+  --w: calc(var(--u) * 72);
+  --h: calc(var(--u) * 152);
 }
+.win.panel-left  { left: calc(var(--u) * 5); }
+.win.panel-right { left: calc(var(--u) * 243); }
+.win .win-title { cursor: default; }
+
+.win-content.panel {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+}
+#picture, #data {
+  display: block;
+  width: calc(var(--u) * 66);
+  height: calc(var(--u) * 128);
+  image-rendering: pixelated;
+}
+#picture { cursor: default; touch-action: none; }
