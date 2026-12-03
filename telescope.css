@@ -46,56 +46,6 @@ canvas {
   image-rendering: pixelated;
 }
 
-/* 镜头下方的缩放按钮：和窗口里一样的凸起灰色按钮 */
-.controls {
-  position: absolute;
-  left: 50%;
-  bottom: 20%;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 6);
-  transform: translateX(-50%);
-  opacity: .85;
-  transition: opacity .2s;
-}
-.view:hover .controls { opacity: 1; }
-
-.controls button {
-  --face: #c0c0c0;
-  --raised:
-    inset calc(var(--u) * -1) calc(var(--u) * -1) #0a0a0a,
-    inset var(--u) var(--u) #fff,
-    inset calc(var(--u) * -2) calc(var(--u) * -2) #808080,
-    inset calc(var(--u) * 2) calc(var(--u) * 2) #dfdfdf;
-  --pressed:
-    inset calc(var(--u) * -1) calc(var(--u) * -1) #fff,
-    inset var(--u) var(--u) #0a0a0a,
-    inset calc(var(--u) * -2) calc(var(--u) * -2) #dfdfdf,
-    inset calc(var(--u) * 2) calc(var(--u) * 2) #808080;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 13);
-  height: calc(var(--u) * 12);
-  padding: 0;
-  border: 0;
-  color: #0a0a0a;
-  background: var(--face);
-  box-shadow: var(--raised);
-  font: calc(var(--u) * 8)/1 var(--font);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.controls button:active {
-  padding: calc(var(--u) * 2) 0 0 calc(var(--u) * 2);
-  box-shadow: var(--pressed);
-}
-
-.zoom {
-  min-width: calc(var(--u) * 26);
-  color: #c0c0c0;
-  font: calc(var(--u) * 8)/1 var(--font);
-  text-align: center;
-}
 
 /* ---------- 两边的小窗口 ---------- */
 .win.panel-left, .win.panel-right {
@@ -120,3 +70,50 @@ canvas {
   image-rendering: pixelated;
 }
 #picture { cursor: default; touch-action: none; }
+
+/* 窗口保留原位置和大小，标题栏统一使用 1px 单位 */
+.win.panel-left,
+.win.panel-right {
+  --u: 1px;
+
+  top: calc(var(--px) * 14);
+
+  --w: calc(var(--px) * 72);
+  --h: calc(var(--px) * 152);
+}
+
+.win.panel-left {
+  left: calc(var(--px) * 5);
+}
+
+.win.panel-right {
+  left: calc(var(--px) * 243);
+}
+
+/* 与角色窗口相同的标题栏尺寸 */
+.win.panel-left .win-title,
+.win.panel-right .win-title {
+  height: 18px;
+  min-height: 18px;
+  padding: 2px 2px 2px 3px;
+}
+
+.win.panel-left .win-icon,
+.win.panel-right .win-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.win.panel-left .win-btn,
+.win.panel-right .win-btn {
+  width: 16px;
+  height: 14px;
+}
+
+/* 内容画布适应窗口 */
+#picture,
+#data {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

@@ -164,7 +164,7 @@ function renderRings() {
 }
 
 // 两个刻度环可以连续旋转；zoomTarget 是当前倍率下的最佳对焦位置
-let zoomTarget = 0.5;
+let zoomTarget = 0.15;
 const ringAngles = Array(RING_COUNT).fill(0);
 
 let magnification = 1;
@@ -395,8 +395,8 @@ function setMagnification(value) {
   zoomTarget = ((zoomTarget + zoomChange * 0.5) % 1 + 1) % 1;
   magnification = nextMagnification;
 
-  document.getElementById("zoom").textContent =
-    `×${magnification.toFixed(1)}`;
+
+
 
   draw();
 }
@@ -630,22 +630,7 @@ view.addEventListener(
   { passive: false }
 );
 
-document.getElementById("zoomIn").addEventListener("click", () => {
-  setMagnification(+(magnification + 0.2).toFixed(1));
-});
 
-document.getElementById("zoomOut").addEventListener("click", () => {
-  setMagnification(+(magnification - 0.2).toFixed(1));
-});
-
-// 鼠标在控制栏上时不移动星空
-const controls = document.querySelector(".controls");
-
-["pointerdown", "pointermove"].forEach((type) => {
-  controls.addEventListener(type, (event) => {
-    event.stopPropagation();
-  });
-});
 
 function animateStars() {
   draw();
