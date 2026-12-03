@@ -56,10 +56,19 @@ const PICTURES = [
     src: "assets/pizza.jpg"
   },
   {
+    src: "assets/bird.jpg"
+  },
+  {
+    src: "assets/lake.jpg"
+  },
+  {
     src: "assets/snow.jpg"
   },
   {
     src: "assets/roadtrip.jpg"
+  },
+  {
+    src: "assets/daisy.jpg"
   },
   {
     src: "assets/beach.jpg"
@@ -414,7 +423,7 @@ const GRAY_LEVELS = 5;  // 灰阶数量：2 纯黑白，4 四级灰，8 更细�
     if (!image.naturalWidth || !image.isConnected) return;
 
     // 数值越小，像素块越大
-    const resolution = 48;
+    const resolution = 64;
 
     const scale =
       resolution /
