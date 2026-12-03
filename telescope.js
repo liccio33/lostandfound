@@ -638,3 +638,62 @@ function animateStars() {
 }
 
 animateStars();
+
+// ================= 拖动两侧窗口 =================
+
+let telescopeWindowZ = 20;
+
+document.querySelectorAll(".win").forEach(win => {
+  const titleBar = win.querySelector(".win-title");
+  if (!titleBar) return;
+
+  let drag = null;
+
+  titleBar.style.cursor = "grab";
+  titleBar.style.touchAction = "none";
+
+  titleBar.addEventListener("pointerdown", event => {
+    // 点击标题栏按钮时不拖动
+    if (event.target.closest("button")) return;
+    if (event.button !== 0) return;
+
+    const parentRect = win.offsetParent.getBoundingClientRect();
+    const rect = win.getBoundingClientRect();
+
+    drag = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      left: rect.left - parentRect.left,
+      top: rect.top - parentRect.top
+    };
+
+    win.style.zIndex = String(++telescopeWindowZ);
+
+    titleBar.style.cursor = "grabbing";
+    titleBar.setPointerCapture(event.pointerId);
+
+    event.preventDefault();
+  });
+
+  titleBar.addEventListener("pointermove", event => {
+    if (!drag) return;
+
+    win.style.left =
+      `${drag.left + event.clientX - drag.pointerX}px`;
+
+    win.style.top =
+      `${drag.top + event.clientY - drag.pointerY}px`;
+  });
+
+  function stopDragging(event) {
+    drag = null;
+    titleBar.style.cursor = "grab";
+
+    if (titleBar.hasPointerCapture(event.pointerId)) {
+      titleBar.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  titleBar.addEventListener("pointerup", stopDragging);
+  titleBar.addEventListener("pointercancel", stopDragging);
+});
