@@ -26,6 +26,24 @@
     src="window.html"
     title="Floating window"
   ></iframe>
+  <div id="dialogue-layer" class="dialogue-layer">
+  <section
+    id="dialogue-box"
+    class="dialogue-box"
+    role="dialog"
+    aria-live="polite"
+    tabindex="0"
+  >
+    <div class="dialogue-speaker">MANAGER</div>
+
+    <p id="dialogue-text" class="dialogue-text"></p>
+
+    <div class="dialogue-continue">
+      <span>CLICK / ENTER</span>
+      <span class="dialogue-arrow"></span>
+    </div>
+  </section>
+</div>
   <div id="telescope-view"></div>
 <script type="module" src="main.js"></script>
 </body> 

@@ -291,5 +291,121 @@ resize();
 requestAnimationFrame(frame);
 
 
+const INTRO_DIALOGUE = [
+  "Oh—hello.",
+  "You must be the new archivist.",
+  "I had a welcome speech prepared...",
+  "...I may have misplaced it.",
+  "Anyway—welcome to Lost & Found.",
+  "Things arrive here from all over the universe.",
+  "We identify them, record them, and keep them safe.",
+  "Actually... something from Earth arrived this morning.",
+  "I haven't processed it yet.",
+  "I thought you might like to try."
+];
 
+const dialogueLayer =
+  document.querySelector("#dialogue-layer");
+
+const dialogueBox =
+  document.querySelector("#dialogue-box");
+
+const dialogueText =
+  document.querySelector("#dialogue-text");
+
+const telescopeView =
+  document.querySelector("#telescope-view");
+
+let dialogueIndex = 0;
+let typingTimer = null;
+let isTyping = false;
+let currentLine = "";
+let dialogueFinished = false;
+
+function finishTyping() {
+  clearInterval(typingTimer);
+
+  typingTimer = null;
+  isTyping = false;
+
+  dialogueText.textContent = currentLine;
+  dialogueBox.classList.remove("is-typing");
+}
+
+function showDialogueLine(line) {
+  clearInterval(typingTimer);
+
+  currentLine = line;
+  dialogueText.textContent = "";
+
+  isTyping = true;
+  dialogueBox.classList.add("is-typing");
+
+  let characterIndex = 0;
+
+  typingTimer = setInterval(() => {
+    characterIndex += 1;
+
+    dialogueText.textContent =
+      currentLine.slice(0, characterIndex);
+
+    if (characterIndex >= currentLine.length) {
+      finishTyping();
+    }
+  }, 34);
+}
+
+function finishIntroDialogue() {
+  dialogueFinished = true;
+
+  dialogueLayer.classList.add("is-finished");
+
+  // 对话全部结束后才显示 3D 模型
+  telescopeView.classList.add("is-visible");
+}
+
+function advanceDialogue() {
+  if (dialogueFinished) return;
+
+  // 正在打字时，点击只补全当前句
+  if (isTyping) {
+    finishTyping();
+    return;
+  }
+
+  dialogueIndex += 1;
+
+  if (dialogueIndex < INTRO_DIALOGUE.length) {
+    showDialogueLine(
+      INTRO_DIALOGUE[dialogueIndex]
+    );
+
+    return;
+  }
+
+  finishIntroDialogue();
+}
+
+dialogueBox.addEventListener(
+  "click",
+  advanceDialogue
+);
+
+window.addEventListener("keydown", event => {
+  if (
+    event.key !== "Enter" &&
+    event.key !== " "
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  advanceDialogue();
+});
+
+showDialogueLine(INTRO_DIALOGUE[0]);
+
+dialogueBox.focus({
+  preventScroll: true
+});
 
