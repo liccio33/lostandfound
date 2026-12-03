@@ -68,5 +68,231 @@
 
 <script src="telescope.js"></script>
 <script src="panels.js"></script>
+
+<!-- 放大镜 -->
+<button
+  id="picture-toggle"
+  class="telescope-icon"
+  type="button"
+  aria-label="Object image"
+  aria-expanded="false"
+>
+  <svg
+  viewBox="0 0 36 36"
+  xmlns="http://www.w3.org/2000/svg"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  <!-- 金属连接处 -->
+  <path
+    fill="#aaa"
+    stroke="#080808"
+    stroke-width="1"
+    d="M18.5 17.5H21.5V19.5H23.5V22.5H20.5V20.5H18.5Z"
+  />
+
+  <!-- 长斜手柄 -->
+  <path
+    fill="#aaa"
+    stroke="#080808"
+    stroke-width="1"
+    d="
+      M23.5 20.5
+      H25.5 V21.5
+      H26.5 V22.5
+      H27.5 V23.5
+      H28.5 V24.5
+      H29.5 V25.5
+      H30.5 V26.5
+      H31.5 V27.5
+      H32.5 V30.5
+      H31.5 V31.5
+      H30.5 V32.5
+      H28.5 V31.5
+      H27.5 V30.5
+      H26.5 V29.5
+      H25.5 V28.5
+      H24.5 V27.5
+      H23.5 V26.5
+      H22.5 V25.5
+      H21.5 V22.5
+      H22.5 V21.5
+      H23.5 Z
+    "
+  />
+
+  <!-- 手柄浅色上缘 -->
+  <path
+    fill="#ccc"
+    d="
+      M24 21H25V22H26V23H27V24H28V25
+      H29V26H30V27H31V28H32V30H31V29
+      H30V28H29V27H28V26H27V25H26V24
+      H25V23H24Z
+    "
+  />
+
+  <!-- 手柄深色下缘 -->
+  <path
+    fill="#888"
+    d="
+      M22 23H23V25H24V26H25V27H26V28
+      H27V29H28V30H29V31H30V32H29V31
+      H28V30H27V29H26V28H25V27H24V26
+      H23V25H22Z
+    "
+  />
+
+  <!-- 镜框 -->
+  <path
+    fill="#666"
+    stroke="#080808"
+    stroke-width="1"
+    d="
+      M8.5 1.5
+      H15.5 V2.5
+      H18.5 V3.5
+      H20.5 V5.5
+      H21.5 V8.5
+      H22.5 V15.5
+      H21.5 V18.5
+      H20.5 V20.5
+      H18.5 V21.5
+      H15.5 V22.5
+      H8.5 V21.5
+      H5.5 V20.5
+      H3.5 V18.5
+      H2.5 V15.5
+      H1.5 V8.5
+      H2.5 V5.5
+      H3.5 V3.5
+      H5.5 V2.5
+      H8.5 Z
+    "
+  />
+
+  <!-- 镜片 -->
+  <path
+    fill="#bbb"
+    d="
+      M9 4H15V5H18V7H19V9H20V15H19V17
+      H18V19H15V20H9V19H7V18H5V15H4V9
+      H5V7H7V5H9Z
+    "
+  />
+
+  <!-- 镜片上缘略深 -->
+  <path
+    fill="#999"
+    d="M9 4H15V5H18V7H19V9H17V7H8V8H6V10H4V9H5V7H7V5H9Z"
+  />
+
+  <!-- 原图中的块状反光 -->
+  <path
+    fill="#eee"
+    d="M7 8H9V10H7Z M6 10H8V14H6Z M8 16H10V18H8Z"
+  />
+</svg>
+</button>
+
+<!-- 文件夹 -->
+<button
+  id="data-toggle"
+  class="telescope-icon"
+  type="button"
+  aria-label="Object information"
+  aria-expanded="false"
+>
+  <svg
+  viewBox="0 0 36 36"
+  xmlns="http://www.w3.org/2000/svg"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  <defs>
+    <pattern
+      id="folder-gray-check"
+      width="2"
+      height="2"
+      patternUnits="userSpaceOnUse"
+    >
+      <rect width="2" height="2" fill="#ccc"/>
+      <path fill="#aaa" d="M0 0H1V1H0Z M1 1H2V2H1Z"/>
+    </pattern>
+  </defs>
+
+  <!-- 向右下偏移的灰色投影 -->
+  <path
+    fill="#777"
+    d="M9 8H17V10H32V12H34V32H6V30H5V27H4V24H3V14H7V10H8V9H9Z"
+  />
+
+  <!-- 后板与凸起标签 -->
+  <path
+    fill="url(#folder-gray-check)"
+    stroke="#080808"
+    stroke-width="1"
+    d="
+      M8.5 5.5
+      H16.5 V6.5
+      H17.5 V8.5
+      H30.5 V9.5
+      H32.5 V29.5
+      H5.5 V9.5
+      H6.5 V7.5
+      H7.5 V6.5
+      H8.5 Z
+    "
+  />
+
+  <!-- 后板顶部高光 -->
+  <path
+    fill="#ddd"
+    d="M9 6H16V7H9Z M18 9H30V10H18Z"
+  />
+
+  <!-- 后板右侧阴影 -->
+  <path
+    fill="#888"
+    d="M31 11H32V29H30V28H31Z"
+  />
+
+  <!-- 向前倾斜的封面 -->
+  <path
+    fill="url(#folder-gray-check)"
+    stroke="#080808"
+    stroke-width="1"
+    d="
+      M1.5 13.5
+      H25.5 V14.5
+      H26.5 V17.5
+      H27.5 V20.5
+      H28.5 V23.5
+      H29.5 V26.5
+      H30.5 V29.5
+      H6.5 V28.5
+      H5.5 V25.5
+      H4.5 V22.5
+      H3.5 V19.5
+      H2.5 V16.5
+      H1.5 Z
+    "
+  />
+
+  <!-- 封面顶部高光 -->
+  <path
+    fill="#ddd"
+    d="M3 14H25V15H3Z"
+  />
+
+  <!-- 封面底部阴影 -->
+  <path
+    fill="#888"
+    d="M7 28H29V29H7Z"
+  />
+</svg>
+</button>
+
+
 </body>
 </html>

@@ -697,3 +697,64 @@ document.querySelectorAll(".win").forEach(win => {
   titleBar.addEventListener("pointerup", stopDragging);
   titleBar.addEventListener("pointercancel", stopDragging);
 });
+
+// ================= 图标打开 / 关闭窗口 =================
+
+(() => {
+  function initPanelIcons() {
+    function connectPanel(buttonId, selector) {
+      const button = document.getElementById(buttonId);
+      const panel = document.querySelector(selector);
+
+      if (!button || !panel) {
+        console.error("找不到图标或窗口：", buttonId, selector);
+        return;
+      }
+
+      const closeButton = panel.querySelector(".win-btn.close");
+
+      // 初始显示图标，隐藏窗口
+      panel.style.display = "none";
+      panel.classList.remove("is-open");
+
+      button.hidden = false;
+      button.setAttribute("aria-expanded", "false");
+
+      button.addEventListener("click", () => {
+        panel.hidden = false;
+        panel.classList.add("is-open");
+        panel.style.display = "flex";
+
+        // 自动放到其他窗口前面，不依赖拖动代码的变量
+        const highestZ = Math.max(
+          20,
+          ...Array.from(document.querySelectorAll(".win"), win =>
+            Number.parseInt(getComputedStyle(win).zIndex, 10) || 0
+          )
+        );
+
+        panel.style.zIndex = String(highestZ + 1);
+
+        button.hidden = true;
+        button.setAttribute("aria-expanded", "true");
+      });
+
+      closeButton?.addEventListener("click", () => {
+        panel.style.display = "none";
+        panel.classList.remove("is-open");
+
+        button.hidden = false;
+        button.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    connectPanel("picture-toggle", ".panel-left");
+    connectPanel("data-toggle", ".panel-right");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPanelIcons);
+  } else {
+    initPanelIcons();
+  }
+})();

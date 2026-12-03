@@ -117,3 +117,65 @@ canvas {
   height: 100%;
   object-fit: contain;
 }
+
+/* 放大镜：左上 */
+#picture-toggle {
+  position: fixed;
+  top: 28px;
+  left: 28px;
+  right: auto;
+  bottom: auto;
+}
+
+/* 文件夹：右上 */
+#data-toggle {
+  position: fixed;
+  top: 28px;
+  right: 28px;
+  left: auto;
+  bottom: auto;
+}
+
+/* 两个窗口初始收起 */
+.win.panel-left:not(.is-open),
+.win.panel-right:not(.is-open) {
+  display: none;
+}
+
+.win.panel-left.is-open,
+.win.panel-right.is-open {
+  display: flex;
+}
+
+/* 桌面像素图标 */
+.telescope-icon {
+  position: fixed;
+  top: 28px;
+  z-index: 15;
+
+  display: block;
+  width: 96px;
+  height: 96px;
+
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.telescope-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.telescope-icon:active svg {
+  transform: translate(3px, 3px);
+}
+
+.telescope-icon[hidden] {
+  display: none;
+}
