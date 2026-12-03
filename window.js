@@ -180,6 +180,8 @@ function setupDialogueHistory() {
   function setHistoryOpen(open) {
     historyWindow.classList.toggle("history-open", open);
 
+    historyButton.hidden = open;
+
     historyButton.setAttribute(
       "aria-expanded",
       String(open)
