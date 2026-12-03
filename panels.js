@@ -30,21 +30,32 @@
   };
   const NARROW = { ".": "00001", ":": "01010" };
 
-  function text(ctx, str, x, y, color) {
-    ctx.fillStyle = color;
-    for (const ch of String(str)) {
-      if (ch === " ") { x += 3; continue; }
-      if (NARROW[ch]) {
-        [...NARROW[ch]].forEach((b, j) => { if (b === "1") ctx.fillRect(x, y + j, 1, 1); });
-        x += 2; continue;
-      }
-      const g = FONT[ch] || FONT["-"];
-      for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (g[j * 3 + i] === "1") ctx.fillRect(x + i, y + j, 1, 1);
-      x += 4;
-    }
-    return x;
-  }
-  const textWidth = (str) => [...String(str)].reduce((w, ch) => w + (ch === " " ? 3 : NARROW[ch] ? 2 : 4), 0) - 1;
+ const PANEL_FONT = '4px "Press Start 2P", "Courier New", monospace';
+
+const measureCtx = document
+  .createElement("canvas")
+  .getContext("2d");
+
+function text(ctx, str, x, y, color) {
+  ctx.save();
+
+  ctx.font = PANEL_FONT;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = color;
+
+  ctx.fillText(String(str), x, y);
+
+  ctx.restore();
+}
+
+function textWidth(str) {
+  measureCtx.font = PANEL_FONT;
+
+  return Math.ceil(
+    measureCtx.measureText(String(str)).width
+  );
+}
 
   /* ---------- 灰阶、凸起/凹陷的小零件 ---------- */
   const gray = (v) => `rgb(${v},${v},${v})`;
@@ -201,6 +212,34 @@ TARGETS.forEach((target, i) => {
   let candidateIndex = -1;
   let candidateSince = 0;
   let last = "";
+
+  // 提高文字清晰度，绘图坐标仍然保持原来的 66×128
+const PANEL_SCALE = 3;
+
+picEl.width = PW * PANEL_SCALE;
+picEl.height = PH * PANEL_SCALE;
+
+dataEl.width = PW * PANEL_SCALE;
+dataEl.height = PH * PANEL_SCALE;
+
+picCtx.setTransform(
+  PANEL_SCALE, 0, 0, PANEL_SCALE, 0, 0
+);
+
+dataCtx.setTransform(
+  PANEL_SCALE, 0, 0, PANEL_SCALE, 0, 0
+);
+
+picCtx.imageSmoothingEnabled = false;
+dataCtx.imageSmoothingEnabled = false;
+
+// 字体加载完成后刷新窗口
+document.fonts
+  .load('12px "Press Start 2P"')
+  .then(() => {
+    last = "";
+    draw();
+  });
 
   /* 镜头里也使用原版图片。
      单独制作透明底副本，原版 panel 图片不变。 */
