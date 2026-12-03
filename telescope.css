@@ -179,3 +179,401 @@ canvas {
 .telescope-icon[hidden] {
   display: none;
 }
+
+/* 内容区根据自身宽度重新排版 */
+.win-content.responsive-panel {
+  display: block;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 16px;
+  overflow: auto;
+
+  background: #000;
+  color: #eee;
+
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  line-height: 1.9;
+
+  container-type: inline-size;
+}
+
+/* ================= 图片窗口 ================= */
+
+.object-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.object-image-area {
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  aspect-ratio: 1;
+
+  background: #000;
+  border: 1px solid #555;
+}
+
+.object-image {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.object-image[hidden] {
+  display: none;
+}
+
+.is-focusing .object-image {
+  opacity: 0.45;
+  filter: blur(2px);
+}
+
+.object-caption {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.object-name {
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.object-type {
+  margin-top: 10px;
+  color: #aaa;
+  font-size: 9px;
+}
+
+/* ================= 数字与简介 ================= */
+
+.information-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.object-numbers {
+  min-width: 0;
+  margin: 0;
+}
+
+.number-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+
+  padding: 9px 0;
+  border-bottom: 1px solid #333;
+}
+
+.number-row dt {
+  color: #999;
+}
+
+.number-row dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.object-description {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.object-description p,
+.panel-message p {
+  margin: 0 0 16px;
+}
+
+.object-description .object-note {
+  color: #aaa;
+}
+
+.panel-message p {
+  margin-top: 14px;
+  color: #aaa;
+}
+
+.focus-reading {
+  margin: 0;
+  color: #ccc;
+}
+
+/* 图片窗口变宽：图片和名字改为左右排列 */
+@container (min-width: 300px) {
+  .object-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 0.7fr);
+  }
+}
+
+/* 信息窗口变宽：数字和简介改为左右排列 */
+@container (min-width: 420px) {
+  .information-layout {
+    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
+/* 用内容区的宽高比决定排版 */
+.win-content.responsive-panel:has(.object-layout) {
+  container-type: size;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* 默认：竖窗口，上图下文字 */
+.responsive-panel .object-layout {
+  position: relative;
+  display: grid;
+
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  justify-items: center;
+}
+
+/* 图片区域承接剩余空间 */
+.responsive-panel .object-image-area {
+  position: relative;
+  inset: auto;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  border: 0;
+  background: none;
+  aspect-ratio: auto;
+
+  container-type: size;
+}
+
+/* 图片连同边框保持正方形 */
+.responsive-panel .object-image {
+  display: block;
+
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+
+  box-sizing: border-box;
+  border: 1px solid #777;
+  background: #000;
+
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.responsive-panel .object-image[hidden] {
+  display: none;
+}
+
+/* 文字模块 */
+.responsive-panel .object-caption {
+  position: static;
+  width: 100%;
+  min-width: 0;
+
+  padding: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+
+/* 横窗口：左图右文字 */
+@container (min-aspect-ratio: 1/1) {
+  .responsive-panel .object-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+    grid-template-rows: minmax(0, 1fr);
+
+    align-items: center;
+    gap: 16px;
+  }
+
+  .responsive-panel .object-caption {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+
+/* 图片框固定从左上角开始排列 */
+.responsive-panel .object-layout {
+  justify-items: start;
+  align-items: start;
+}
+
+.responsive-panel .object-image-area {
+  place-items: start;
+}
+
+/* 横向排列时也保持顶部对齐 */
+@container (min-aspect-ratio: 1/1) {
+  .responsive-panel .object-layout {
+    align-items: start;
+  }
+}
+
+/* 搜索状态：左上角的正方形扫描框 */
+.object-layout.is-scanning .object-image-area::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+
+  box-sizing: border-box;
+  border: 1px solid #777;
+
+  background-color: #000;
+  background-image: radial-gradient(
+    #555 1px,
+    transparent 1px
+  );
+  background-size: 12px 12px;
+
+  pointer-events: none;
+}
+
+/* 上下移动的扫描线 */
+.object-layout.is-scanning .object-image-area::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 1px;
+
+  width: calc(min(100cqw, 100cqh) - 2px);
+  height: 2px;
+
+  background: #ccc;
+  pointer-events: none;
+
+  animation: telescope-scan 2.4s linear infinite alternate;
+}
+
+@keyframes telescope-scan {
+  from {
+    top: 1px;
+  }
+
+  to {
+    top: calc(min(100cqw, 100cqh) - 3px);
+  }
+}
+
+/* 内容超出窗口高度时可以向下滚动 */
+.win-content.responsive-panel:has(.object-layout) {
+  container-type: inline-size;
+
+  padding: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #888 #111;
+}
+
+/* 默认上下排列，高度由内容自然撑开 */
+.responsive-panel .object-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  gap: 12px;
+
+  align-items: start;
+  justify-items: start;
+}
+
+/* 正方形尺寸只跟随宽度 */
+.responsive-panel .object-image-area {
+  position: relative;
+  display: block;
+
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+
+  container-type: normal;
+}
+
+/* 图片填满正方形，完整显示 */
+.responsive-panel .object-image {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  box-sizing: border-box;
+  border: 1px solid #777;
+
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.responsive-panel .object-image[hidden] {
+  display: none;
+}
+
+.responsive-panel .object-caption {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+
+/* 扫描框也跟随正方形区域 */
+.object-layout.is-scanning .object-image-area::before {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.object-layout.is-scanning .object-image-area::after {
+  left: 1px;
+  width: calc(100% - 2px);
+  animation-name: telescope-scan-scroll;
+}
+
+@keyframes telescope-scan-scroll {
+  from {
+    top: 1px;
+  }
+
+  to {
+    top: calc(100% - 3px);
+  }
+}
+
+/* 窗口较宽时，图片和文字左右排列 */
+@container (min-width: 300px) {
+  .responsive-panel .object-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+    grid-template-rows: auto;
+    gap: 16px;
+  }
+}

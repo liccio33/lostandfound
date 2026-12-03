@@ -296,131 +296,158 @@ document.fonts
     }
   }
 
-  function drawPicture(time) {
-    const ctx = picCtx;
+// ================= 创建可重新排版的内容区 =================
 
-    clearPanel(ctx);
+let pictureLayout = null;
+let pictureImage = null;
+let pictureName = null;
+let pictureType = null;
+let pictureState = "";
 
-    // 保留原来的图片凹陷边框
-    bevel(ctx, 2, 2, 62, 62, false, 0);
+let infoLayout = null;
 
-    if (index < 0) {
-      // 没有目标：扫描点阵
-      ctx.fillStyle = gray(45);
+// 保留原版像素图
+let pictureSources = null;
 
-      for (let y = 7; y < 60; y += 5) {
-        for (let x = 7; x < 60; x += 5) {
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
+function prepareResponsivePanels() {
+  if (pictureLayout) return;
 
-      const scanY = 5 + Math.floor(time / 70) % 55;
+  pictureSources = pictures.map(image => image.toDataURL());
 
-      ctx.fillStyle = gray(160);
-      ctx.fillRect(5, scanY, 56, 1);
+  const pictureHost = picEl.parentElement;
+  const dataHost = dataEl.parentElement;
 
-      text(ctx, "SEARCHING", 2, 68, gray(230));
-      text(ctx, "MOVE THE VIEW", 2, 80, gray(150));
-      text(ctx, "TO FIND", 2, 88, gray(150));
-      text(ctx, "AN OBJECT", 2, 96, gray(150));
+  pictureHost.classList.add("responsive-panel");
+  dataHost.classList.add("responsive-panel");
 
-      return;
-    }
+  // 左窗口：图片 + 名称
+  pictureLayout = document.createElement("div");
+  pictureLayout.className = "object-layout";
 
-    // 对准但还未对焦：模糊预览
-    ctx.save();
+  const imageArea = document.createElement("div");
+  imageArea.className = "object-image-area";
 
-    ctx.globalAlpha = locked ? 1 : 0.45;
-    ctx.filter = locked ? "none" : "blur(1px)";
+  pictureImage = document.createElement("img");
+  pictureImage.className = "object-image";
+  pictureImage.alt = "";
 
-    ctx.drawImage(pictures[index], 3, 3);
+  imageArea.append(pictureImage);
 
-    ctx.restore();
+  const caption = document.createElement("div");
+  caption.className = "object-caption";
 
-    if (locked) {
-      const target = TARGETS[index];
+  pictureName = document.createElement("div");
+  pictureName.className = "object-name";
 
-      text(ctx, target.name, 2, 68, gray(230));
-      text(ctx, target.type, 2, 75, gray(150));
+  pictureType = document.createElement("div");
+  pictureType.className = "object-type";
 
-      ctx.fillStyle = gray(40);
-      ctx.fillRect(2, 83, 62, 1);
+  caption.append(pictureName, pictureType);
+  pictureLayout.append(imageArea, caption);
 
-      text(ctx, "IDENTIFIED", 2, 90, gray(230));
-      text(ctx, "ARCHIVE", 2, 112, gray(90));
-    } else {
-      text(ctx, "UNRESOLVED", 2, 68, gray(230));
-      text(ctx, "TURN RINGS", 2, 82, gray(150));
-      text(ctx, "TO FOCUS", 2, 90, gray(150));
-    }
-  }
+  // 右窗口：数字 + 简介
+  infoLayout = document.createElement("div");
+  infoLayout.className = "information-layout";
 
-  // 将文字自动换行，继续使用原版 3×5 像素字体
-function paragraph(ctx, str, x, y, maxWidth, color) {
-  const words = str.toUpperCase().split(/\s+/);
-  let line = "";
-
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-
-    if (textWidth(next) > maxWidth && line) {
-      text(ctx, line, x, y, color);
-      y += 7;
-      line = word;
-    } else {
-      line = next;
-    }
-  }
-
-  if (line) {
-    text(ctx, line, x, y, color);
-    y += 7;
-  }
-
-  return y;
+  // 替换内容区，保留外面的窗口和标题栏
+  pictureHost.replaceChildren(pictureLayout);
+  dataHost.replaceChildren(infoLayout);
 }
 
-function drawData(focus, mag) {
-  const ctx = dataCtx;
+function makePanelMessage(title, description) {
+  const message = document.createElement("div");
+  message.className = "panel-message";
 
-  clearPanel(ctx);
+  const heading = document.createElement("div");
+  heading.className = "object-name";
+  heading.textContent = title;
+
+  const body = document.createElement("p");
+  body.textContent = description;
+
+  message.append(heading, body);
+
+  return message;
+}
+
+// ================= 左边：图片与名称 =================
+
+function drawPicture(time) {
+  prepareResponsivePanels();
+  pictureLayout.classList.toggle("is-scanning", index < 0);
+
+  const state = `${index}:${locked}`;
+
+  if (state === pictureState) return;
+  pictureState = state;
 
   if (index < 0) {
-    text(ctx, "SEARCHING...", 2, 3, gray(230));
+    pictureImage.hidden = true;
+    pictureImage.removeAttribute("src");
 
-    paragraph(
-      ctx,
-      "Move the telescope to find a celestial object.",
-      2, 17, 62, gray(170)
+    pictureName.textContent = "SEARCHING...";
+    pictureType.textContent = "Move the telescope to find an object.";
+
+    pictureLayout.classList.remove("is-focusing");
+    return;
+  }
+
+  pictureImage.hidden = false;
+  pictureImage.src = pictureSources[index];
+
+  pictureLayout.classList.toggle("is-focusing", !locked);
+
+  if (locked) {
+    pictureImage.alt = TARGETS[index].name;
+    pictureName.textContent = TARGETS[index].name;
+    pictureType.textContent = TARGETS[index].type;
+  } else {
+    pictureImage.alt = "Unresolved object";
+    pictureName.textContent = "UNRESOLVED";
+    pictureType.textContent = "Turn the rings to focus.";
+  }
+}
+
+// ================= 右边：数字与简介 =================
+
+function drawData(focus, mag) {
+  prepareResponsivePanels();
+
+  infoLayout.replaceChildren();
+
+  if (index < 0) {
+    infoLayout.append(
+      makePanelMessage(
+        "SEARCHING...",
+        "Move the telescope to find a celestial object."
+      )
     );
-
     return;
   }
 
   if (!locked) {
-    text(ctx, "SIGNAL DETECTED", 2, 3, gray(230));
-
-    paragraph(
-      ctx,
-      "Keep the object near the centre. Turn the rings to focus.",
-      2, 17, 62, gray(170)
+    infoLayout.append(
+      makePanelMessage(
+        "SIGNAL DETECTED",
+        "Keep the object near the centre. Turn the rings to focus."
+      )
     );
 
-    meter(
-      ctx,
-      "FOCUS",
-      `${Math.round(focus)}%`,
-      focus / 100,
-      108
-    );
+    const reading = document.createElement("p");
+    reading.className = "focus-reading";
+    reading.textContent = `FOCUS ${Math.round(focus)}%`;
 
+    infoLayout.append(reading);
     return;
   }
 
   const target = TARGETS[index];
 
-  // 上方：原版数字信息
-  const rows = [
+  // 模块一：数字信息
+  const numbers = document.createElement("dl");
+  numbers.className = "object-numbers";
+
+  const fields = [
     ["DIST", target.dist],
     ["MAG", target.mag],
     ["TEMP", target.temp],
@@ -428,37 +455,33 @@ function drawData(focus, mag) {
     ["DEC", target.dec]
   ];
 
-  let y = 3;
+  for (const [label, value] of fields) {
+    const row = document.createElement("div");
+    row.className = "number-row";
 
-  for (const [label, value] of rows) {
-    text(ctx, label, 2, y, gray(150));
+    const key = document.createElement("dt");
+    key.textContent = label;
 
-    text(
-      ctx,
-      value,
-      64 - textWidth(value),
-      y,
-      gray(230)
-    );
+    const result = document.createElement("dd");
+    result.textContent = value;
 
-    y += 9;
+    row.append(key, result);
+    numbers.append(row);
   }
 
-  ctx.fillStyle = gray(60);
-  ctx.fillRect(2, y, 62, 1);
+  // 模块二：简介
+  const description = document.createElement("div");
+  description.className = "object-description";
 
-  // 下方：简介
-  y = paragraph(
-    ctx,
-    target.description,
-    2, y + 7, 62, gray(230)
-  );
+  const intro = document.createElement("p");
+  intro.textContent = target.description || "";
 
-  paragraph(
-    ctx,
-    target.note,
-    2, y + 5, 62, gray(160)
-  );
+  const note = document.createElement("p");
+  note.className = "object-note";
+  note.textContent = target.note || "";
+
+  description.append(intro, note);
+  infoLayout.append(numbers, description);
 }
 
   /* ---------- 将原版天体图放入镜头 ---------- */
