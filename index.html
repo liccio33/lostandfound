@@ -19,6 +19,81 @@
     .start:hover, .start:focus-visible { background: #fff; color: #000; outline-offset: 7px; }
     .start:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000, 3px 3px 0 #fff; }
     @media (max-height: 500px) { .home { flex-direction: row; gap: 24px; padding: 10px; } .start { padding: 9px 18px; font-size: 9px; } }
+html,
+body {
+  overflow: hidden;
+}
+
+/* 石拱门推进 */
+.home {
+  transform-origin: center;
+  transition:
+    transform 850ms cubic-bezier(.6, 0, .85, .4),
+    opacity 650ms ease;
+}
+
+body.is-entering .home {
+  transform: scale(7);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.is-entering .start {
+  visibility: hidden;
+}
+
+/* 隧道过场 */
+#tunnel-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  overflow: hidden;
+  background: #000;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transition: opacity 450ms linear;
+}
+
+#tunnel-transition.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#tunnel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  image-rendering: pixelated;
+}
+
+.tunnel-blackout {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+
+  transition: opacity 500ms ease;
+}
+
+#tunnel-transition.is-ending .tunnel-blackout {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home {
+    transition: opacity 200ms;
+  }
+
+  body.is-entering .home {
+    transform: none;
+  }
+}
   </style>
 </head>
 <body>
@@ -28,6 +103,11 @@
     </a>
     <a class="start" href="starfield.html">START</a>
   </main>
+  <!-- 全屏穿越过场 -->
+<div id="tunnel-transition" aria-hidden="true">
+  <canvas id="tunnel-canvas"></canvas>
+  <div class="tunnel-blackout"></div>
+</div>
   <script>
     (() => {
       const canvas = document.querySelector('#portal');
@@ -183,5 +263,274 @@
       resize(); restart();
     })();
   </script>
+<script>
+(() => {
+  const overlay = document.getElementById("tunnel-transition");
+  const canvas = document.getElementById("tunnel-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const home = document.querySelector(".home");
+  const portal = document.getElementById("portal");
+
+  if (!ctx || !home || !portal) return;
+
+  // ================= 可以调整的参数 =================
+
+  const NEXT_PAGE = "starfield.html";
+
+  const PIXEL_SIZE = 3;       // 越大，点阵像素越粗
+  const DURATION = 4200;      // 隧道播放时间，单位毫秒
+  const BASE_SPEED = 240;    // 前进速度
+  const RING_COUNT = 64;     // 隧道纵深的点阵层数
+  const DOTS_PER_RING = 100; // 每圈的点数
+
+  // =================================================
+
+  const reducedMotion = matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  const TAU = Math.PI * 2;
+  const NEAR = 24;
+  const DEPTH = 1600;
+
+  let width = 0;
+  let height = 0;
+
+  let running = false;
+  let ending = false;
+  let startedAt = 0;
+  let previousTime = 0;
+
+  let travel = 0;
+  let elapsed = 0;
+
+  function resizeTunnel() {
+    width = Math.max(
+      1,
+      Math.ceil(innerWidth / PIXEL_SIZE)
+    );
+
+    height = Math.max(
+      1,
+      Math.ceil(innerHeight / PIXEL_SIZE)
+    );
+
+    canvas.width = width;
+    canvas.height = height;
+
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  function mod(value, divisor) {
+    return ((value % divisor) + divisor) % divisor;
+  }
+
+  // 弯曲的隧道中心线
+  function centreAt(z, time) {
+    return {
+      x:
+        Math.sin(z * 0.0038 + time * 0.65) * 38 +
+        Math.sin(z * 0.0017 - time * 0.3) * 18,
+
+      y:
+        Math.cos(z * 0.0032 + time * 0.5) * 30 +
+        Math.sin(z * 0.0021 + time * 0.4) * 14
+    };
+  }
+
+  function drawTunnel(time, delta) {
+    const progress = Math.min(1, elapsed / DURATION);
+
+    // 进入后逐渐加速
+    travel += delta * BASE_SPEED * (1 + progress * 1.6);
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, width, height);
+
+    const focalLength = Math.min(width, height) * 1.45;
+
+    const screenX =
+      width * 0.5 + Math.sin(time * 0.6) * width * 0.025;
+
+    const screenY =
+      height * 0.5 + Math.cos(time * 0.5) * height * 0.025;
+
+    const cameraCentre = centreAt(NEAR, time);
+    const roll = time * 0.22;
+
+    const cosRoll = Math.cos(roll);
+    const sinRoll = Math.sin(roll);
+
+    for (let ring = 0; ring < RING_COUNT; ring++) {
+      const z = NEAR + mod(
+        ring * DEPTH / RING_COUNT - travel,
+        DEPTH
+      );
+
+      const depthScale = focalLength / z;
+      const bend = centreAt(z, time);
+
+      const centreX = bend.x - cameraCentre.x;
+      const centreY = bend.y - cameraCentre.y;
+
+      for (let dot = 0; dot < DOTS_PER_RING; dot++) {
+        const angle = dot / DOTS_PER_RING * TAU;
+
+        // 隧道壁起伏，避免变成规则圆筒
+        const ripple =
+          Math.sin(angle * 3 + z * 0.009 - time) * 0.13 +
+          Math.cos(angle * 5 - z * 0.006 + time * 0.7) * 0.065;
+
+        const radius = 105 * (1 + ripple);
+
+        const localX =
+          Math.cos(angle) * radius + centreX;
+
+        const localY =
+          Math.sin(angle) * radius + centreY;
+
+        // 旋转后投影到屏幕
+        const rotatedX =
+          localX * cosRoll - localY * sinRoll;
+
+        const rotatedY =
+          localX * sinRoll + localY * cosRoll;
+
+        const x = Math.round(
+          screenX + rotatedX * depthScale
+        );
+
+        const y = Math.round(
+          screenY + rotatedY * depthScale
+        );
+
+        if (
+          x < -3 || x > width + 3 ||
+          y < -3 || y > height + 3
+        ) {
+          continue;
+        }
+
+        // 沿隧道壁流动的明暗带
+        const wave =
+          0.5 +
+          0.5 * Math.sin(
+            angle * 3 +
+            z * 0.012 -
+            time * 1.8
+          );
+
+        const depthLight =
+          Math.pow(1 - (z - NEAR) / DEPTH, 0.65);
+
+        const brightness = Math.max(
+          24,
+          Math.min(
+            240,
+            Math.round(
+              (45 + wave * 195) *
+              (0.3 + depthLight * 0.7)
+            )
+          )
+        );
+
+        // 接近镜头的点稍大
+        const dotSize = z < 110 ? 2 : 1;
+
+        ctx.fillStyle =
+          `rgb(${brightness},${brightness},${brightness})`;
+
+        ctx.fillRect(x, y, dotSize, dotSize);
+      }
+    }
+  }
+
+  function animate(now) {
+    if (!running) return;
+
+    const delta = Math.min(
+      (now - previousTime) / 1000,
+      0.05
+    );
+
+    previousTime = now;
+    elapsed = now - startedAt;
+
+    drawTunnel(elapsed / 1000, delta);
+
+    // 结束前渐暗
+    if (!ending && elapsed >= DURATION - 550) {
+      ending = true;
+      overlay.classList.add("is-ending");
+    }
+
+    if (elapsed >= DURATION) {
+      running = false;
+      location.assign(NEXT_PAGE);
+      return;
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  function enterPortal(event) {
+    // 保留 Ctrl / Command 点击打开新标签的行为
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (running) return;
+    running = true;
+
+    const rect = portal.getBoundingClientRect();
+    const homeRect = home.getBoundingClientRect();
+
+    // 朝石拱门内部推进
+    home.style.transformOrigin = `
+      ${rect.left - homeRect.left + rect.width * 0.5}px
+      ${rect.top - homeRect.top + rect.height * 0.45}px
+    `;
+
+    document.body.classList.add("is-entering");
+
+    if (reducedMotion) {
+      setTimeout(() => {
+        location.assign(NEXT_PAGE);
+      }, 250);
+
+      return;
+    }
+
+    resizeTunnel();
+
+    // 先推进门内，再淡入隧道
+    setTimeout(() => {
+      startedAt = performance.now();
+      previousTime = startedAt;
+
+      drawTunnel(0, 0);
+      overlay.classList.add("is-active");
+
+      requestAnimationFrame(animate);
+    }, 450);
+  }
+
+  document
+    .querySelectorAll(".portal-link, .start")
+    .forEach(link => {
+      link.addEventListener("click", enterPortal);
+    });
+
+  window.addEventListener("resize", resizeTunnel);
+})();
+</script>
 </body>
 </html>
