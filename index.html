@@ -419,7 +419,7 @@ float ringPhase(vec2 coordinates) {
     z * RING_DENSITY
     + 0.75 * sin(flowingAngle * 3.0)
     + 0.32 * sin(
-      flowingAngle * 5.0 + z * 0.23
+      flowingAngle * 1.0 + z * 0.23
     )
     + 0.16 * sin(
       angle * 4.0 + z * 0.46 - time * 0.85
@@ -435,9 +435,9 @@ float ringPhase(vec2 coordinates) {
 
     float radius =
       1.28
-      + 0.32 * sin(angle * 3.0 + z * 0.72)
-      + 0.17 * sin(angle * 5.0 - z * 0.47)
-      + 0.065 * cos(angle * 2.0 + z * 1.48);
+      + 0.10 * sin(angle * 3.0 + z * 0.72)
+      + 0.04 * sin(angle * 5.0 - z * 0.47)
+      + 0.025 * cos(angle * 2.0 + z * 1.48);
 
     // 环纹同时带有轻微的实体起伏。
     radius += 0.045 * cos(ringPhase(coordinates));
