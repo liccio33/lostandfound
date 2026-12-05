@@ -445,3 +445,74 @@ dialogueBox.focus({
   preventScroll: true
 });
 
+
+{
+  const speaker = document.querySelector(".dialogue-speaker");
+
+  if (speaker) {
+    const PIXEL_SCALE = 2; // 每个像素放大几倍
+    
+
+    const nameCanvas = document.createElement("canvas");
+    const ctx = nameCanvas.getContext("2d");
+
+    function pixelateName() {
+const name = speaker.textContent.trim();
+
+speaker.classList.toggle("is-pixel-name", name.length > 0);
+
+if (!name || !ctx) return;
+
+      const font = '12px "Segoe UI Symbol", sans-serif';
+
+      ctx.font = font;
+
+      nameCanvas.width = Math.ceil(ctx.measureText(name).width) + 4;
+      nameCanvas.height = 18;
+
+      ctx.font = font;
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(name, 2, 13);
+
+      // 去掉半透明的平滑边缘，只留下纯白像素。
+      const image = ctx.getImageData(
+        0, 0, nameCanvas.width, nameCanvas.height
+      );
+
+      for (let i = 0; i < image.data.length; i += 4) {
+        const visible = image.data[i + 3] >= 90;
+
+        image.data[i] = 255;
+        image.data[i + 1] = 255;
+        image.data[i + 2] = 255;
+        image.data[i + 3] = visible ? 255 : 0;
+      }
+
+      ctx.putImageData(image, 0, 0);
+
+      speaker.style.setProperty(
+        "--name-image",
+        `url("${nameCanvas.toDataURL()}")`
+      );
+
+      speaker.style.setProperty(
+        "--name-width",
+        `${nameCanvas.width * PIXEL_SCALE}px`
+      );
+
+      speaker.style.setProperty(
+        "--name-height",
+        `${nameCanvas.height * PIXEL_SCALE}px`
+      );
+    }
+
+    new MutationObserver(pixelateName).observe(speaker, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+
+    pixelateName();
+  }
+}

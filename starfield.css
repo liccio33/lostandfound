@@ -103,7 +103,7 @@ body {
   min-height: 150px;
   box-sizing: border-box;
 
-  padding: 44px 48px 34px;
+  padding: 55px 48px 34px;
 
   color: #fff;
   background: #000;
@@ -371,4 +371,24 @@ body {
 .dialogue-speaker::after {
   content: none;
   display: none;
+}
+
+.dialogue-speaker.is-pixel-name {
+  font-size: 0 !important;
+  line-height: 0;
+  letter-spacing: 0;
+}
+
+.dialogue-speaker.is-pixel-name::after {
+  content: "";
+  display: inline-block;
+
+  width: var(--name-width);
+  height: var(--name-height);
+
+  background-image: var(--name-image);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+
+  image-rendering: pixelated;
 }
