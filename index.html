@@ -153,160 +153,606 @@ body.is-entering .home {
   <div class="tunnel-blackout"></div>
 </div>
   <script>
-    (() => {
-      const canvas = document.querySelector('#portal');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const motion = matchMedia('(prefers-reduced-motion: reduce)');
-      let width = 208, height = 320, unit = 2, left = 16, top = 16, frame, lastFrame = -Infinity, active = false;
-      let seed = 91;
-      const random = () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; };
-      const stars = Array.from({ length: 150 }, () => ({ x: random(), y: random(), speed: .6 + random(), phase: random() }));
-      // All geometry uses integer rectangles. No transparency, blur or antialiased paths.
-      function block(x, y, w, h, color = '#fff') {
-        ctx.fillStyle = color;
-        ctx.fillRect(left + x * unit, top + y * unit, w * unit, h * unit);
+(() => {
+  const canvas = document.getElementById("portal");
+  if (!canvas) return;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  // =============== 可调整参数 ===============
+
+  const MAX_HEIGHT = 520;    // 传送门最大高度
+  const WIDTH_RATIO = 0.80;  // 宽高比，1 是圆形
+
+  const DOT_SIZE = 2;        // 像素点大小
+  const DOT_SPACING = 4;     // 像素点间距
+
+  const FLOW_SPEED = 0.75;   // 流动速度
+  const DENSITY = 1.15;      // 白点密度
+  const IRREGULARITY = 1.0;  // 边缘起伏程度
+
+  // ==========================================
+
+  const motion = matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  );
+
+  const links = document.querySelectorAll(
+    ".portal-link, .start"
+  );
+
+  let points = [];
+  let dotSize = 2;
+
+  let frame = 0;
+  let previousTime = null;
+  let time = 0;
+
+  let hovering = false;
+  let hoverAmount = 0;
+
+  const fract = value => value - Math.floor(value);
+
+  function smoothstep(start, end, value) {
+    const t = Math.max(
+      0,
+      Math.min(1, (value - start) / (end - start))
+    );
+
+    return t * t * (3 - 2 * t);
+  }
+
+  // 每个点始终使用同一个阈值，避免随机闪烁。
+  function thresholdAt(column, row) {
+    return 0.015 + 0.97 * fract(
+      52.9829189 * fract(
+        column * 0.06711056 +
+        row * 0.00583715
+      )
+    );
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const compact = innerHeight < 500;
+
+    const availableHeight = compact
+      ? innerHeight - 40
+      : innerHeight - 145;
+
+    const availableWidth = compact
+      ? innerWidth - 180
+      : innerWidth - 44;
+
+    const cssHeight = Math.max(
+      80,
+      Math.min(
+        MAX_HEIGHT,
+        availableHeight,
+        availableWidth / WIDTH_RATIO
+      )
+    );
+
+    const cssWidth = cssHeight * WIDTH_RATIO;
+
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+    canvas.style.imageRendering = "pixelated";
+
+    ctx.imageSmoothingEnabled = false;
+
+    dotSize = Math.max(
+      1,
+      Math.round(DOT_SIZE * dpr)
+    );
+
+    const spacing = Math.max(
+      dotSize + 1,
+      Math.round(DOT_SPACING * dpr)
+    );
+
+    points = [];
+
+    const centreX = canvas.width * 0.5;
+    const centreY = canvas.height * 0.5;
+
+    const radiusX = canvas.width * 0.40;
+    const radiusY = canvas.height * 0.40;
+
+    for (
+      let row = 0, py = 0;
+      py < canvas.height;
+      row++, py += spacing
+    ) {
+      for (
+        let column = 0, px = 0;
+        px < canvas.width;
+        column++, px += spacing
+      ) {
+        const x = (
+          px + dotSize * 0.5 - centreX
+        ) / radiusX;
+
+        const y = (
+          py + dotSize * 0.5 - centreY
+        ) / radiusY;
+
+        const radius = Math.hypot(x, y);
+
+        // 中央保持空黑，外面也不铺满噪点。
+        if (radius > 1.24) {
+          continue;
+        }
+
+        points.push({
+          x: px,
+          y: py,
+          radius,
+          angle: Math.atan2(y, x),
+          threshold: thresholdAt(column, row)
+        });
       }
-      function resize() {
-        const dpr = window.devicePixelRatio || 1;
-        const compact = window.innerHeight < 500;
-        const available = Math.min((compact ? window.innerWidth - 170 : window.innerWidth * .88) / 208, (window.innerHeight - (compact ? 32 : 110)) / 320);
-        const scale = Math.max(1, Math.floor(available * dpr)) / dpr;
-        canvas.width = width; canvas.height = height;
-        canvas.style.width = width * scale + 'px';
-        canvas.style.height = height * scale + 'px';
-        ctx.imageSmoothingEnabled = false;
-        draw(0);
+    }
+
+    draw();
+  }
+
+// 连续噪声：生成自然变化的纹理，不会每帧随机乱闪。
+function portalFlowNoise(x, y) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+
+  let fx = x - ix;
+  let fy = y - iy;
+
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+
+  function hash(a, b) {
+    const n = Math.sin(
+      a * 127.1 + b * 311.7
+    ) * 43758.5453;
+
+    return n - Math.floor(n);
+  }
+
+  const a = hash(ix, iy);
+  const b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1);
+  const d = hash(ix + 1, iy + 1);
+
+  return (
+    a * (1 - fx) * (1 - fy)
+    + b * fx * (1 - fy)
+    + c * (1 - fx) * fy
+    + d * fx * fy
+  );
+}
+
+  function draw() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#fff";
+
+  const TAU = Math.PI * 2;
+
+  function random(seed) {
+    const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  }
+
+  function angleDistance(a, b) {
+    return Math.atan2(
+      Math.sin(a - b),
+      Math.cos(a - b)
+    );
+  }
+
+  function bump(angle, centre, width) {
+    return Math.exp(
+      -Math.pow(
+        angleDistance(angle, centre) / width,
+        2
+      )
+    );
+  }
+
+  // 每一缕能量有自己的生命周期。
+  // 出现、卷动、消散后，下次在不同位置生成。
+  const wisps = [];
+
+  for (let i = 0; i < 9; i++) {
+    const duration = 4.5 + random(i + 8) * 4;
+
+    const clock =
+      time / duration + random(i + 21);
+
+    const cycle = Math.floor(clock);
+    const life = clock - cycle;
+
+    // 首尾都归零，避免突然跳到新位置。
+    const strength = Math.pow(
+      Math.sin(life * Math.PI),
+      2
+    );
+
+    if (strength < 0.015) continue;
+
+    const seed = i * 43 + cycle * 137;
+
+    wisps.push({
+      angle:
+        random(seed + 1) * TAU
+        + (life - 0.5) * (
+          0.35 + random(seed + 2) * 0.55
+        ),
+
+      width: 0.13 + random(seed + 3) * 0.19,
+
+      length: 0.08 + random(seed + 4) * 0.12,
+
+      curl: 1.2 + random(seed + 5) * 1.8,
+
+      strength,
+
+      inward: i % 3 === 0
+    });
+  }
+
+  for (const point of points) {
+    const r = point.radius;
+
+    // 不再整体旋转轮廓。
+    const angle = point.angle;
+
+    let outward = 0;
+    let inward = 0;
+    let wispLight = 0;
+
+    for (const wisp of wisps) {
+      // 不同半径对应不同角度，形成弯曲的能量丝。
+      const curledAngle =
+        angle + (r - 0.73) * wisp.curl;
+
+      const shape = bump(
+        curledAngle,
+        wisp.angle,
+        wisp.width
+      );
+
+      const amount =
+        shape * wisp.length * wisp.strength;
+
+      if (wisp.inward) {
+        inward += amount;
+      } else {
+        outward += amount;
       }
-      // Ordered black-and-white hatching supplies shadows without gray or transparency.
-      const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-      function stoneTexture() {
-        const image = ctx.getImageData(0, 0, width, height);
-        const pixels = image.data;
-        for (let py = 8; py < 288; py++) {
-          for (let px = 4; px < 172; px++) {
-            const x = px / 2, y = py / 2;
-            const dx = x - 44, dy = y - 43, r = Math.hypot(dx, dy);
-            let shade = 0;
-            if (y >= 7 && y < 42 && r >= 23 && r <= 36) {
-              // Outer bevel, alternating stones and a deep inner arch reveal.
-              shade = r < 26 ? .68 : r > 34 ? .24 : x > 48 ? .22 : .055;
-              if (Math.floor((Math.atan2(dy, dx) + Math.PI) * 5 / Math.PI) % 2) shade += .08;
-            }
-            for (const column of [9, 66]) {
-              if (y >= 53 && y < 125 && x >= column && x < column + 13) {
-                const local = x - column;
-                shade = local > 10 ? .7 : local > 8 ? .4 : local < 2 ? .15 : .035;
-                if (local >= 4 && local < 9) shade = .28;
-                // Small staggered joints and chips, fixed to the masonry.
-                if ((py + (column === 9 ? 0 : 19)) % 47 === 0 && local > 1 && local < 5) shade = .85;
-              }
-            }
-            if (y >= 99 && y < 134 && x >= 23 && x < 64) {
-              const step = Math.floor((y - 99) / 5);
-              if (x < 28 + step * 6) shade = (py - 198) % 10 < 3 ? .08 : .48;
-            }
-            if ((y >= 42 && y < 53) || (y >= 125 && y < 144)) {
-              if (x < 23 || x >= 65 || y >= 136) shade = py % 6 >= 3 ? .36 : .05;
-            }
-            const index = ((top + py) * width + left + px) * 4;
-            if (pixels[index] === 255 && bayer[(py % 4) * 4 + px % 4] < shade * 16) {
-              pixels[index] = pixels[index + 1] = pixels[index + 2] = 0;
-            }
-          }
-        }
-        ctx.putImageData(image, 0, 0);
-      }
-      function draw(milliseconds) {
-        const time = motion.matches ? 0 : Math.floor(milliseconds / 120) * .12;
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
-        // Sparse, hard white stars inside the opening; the surrounding field stays black.
-        for (const star of stars) {
-          const y = 18 + ((star.y * 110 + time * star.speed * (active ? 5 : 2)) % 110);
-          const x = 24 + star.x * 40;
-          const archLimit = y < 42 ? Math.sqrt(Math.max(0, 22 * 22 - (42 - y) ** 2)) : 22;
-          if (Math.abs(x - 44) < archLimit - 2 && (star.phase + time * .12) % 1 > .22) {
-            block(Math.floor(x * 2) / 2, Math.floor(y * 2) / 2, .5, .5);
-            if (star.phase > .97) { block(Math.floor(x) - 1, Math.floor(y), 3, 1); block(Math.floor(x), Math.floor(y) - 1, 1, 3); }
-          }
-        }
-        // A thick semicircular stone arch, with a stepped inner and outer edge.
-        for (let y = 5; y < 43; y++) {
-          for (let x = 6; x < 82; x++) {
-            const dx = x - 44, dy = y - 43;
-            const distance = dx * dx + dy * dy;
-            if (distance <= 36 * 36 && distance >= 23 * 23) block(x, y, 1, 1);
-          }
-        }
-        // Black joints divide the white arch into individual wedge-shaped stones.
-        for (const angle of [Math.PI / 6, Math.PI / 3, Math.PI / 2, Math.PI * 2 / 3, Math.PI * 5 / 6]) {
-          for (let r = 24; r <= 36; r++) block(Math.round(44 + Math.cos(angle) * r), Math.round(43 - Math.sin(angle) * r), 1, 1, '#000');
-        }
-        // Raised keystone.
-        block(39, 4, 11, 14); block(40, 5, 9, 1, '#000');
-        // Two classical columns, capitals and their recessed fluting.
-        for (const x of [9, 66]) {
-          block(x, 48, 13, 78);
-          block(x + 4, 54, 5, 66, '#000');
-          block(x + 5, 56, 1, 62);
-          block(x - 5, 42, 23, 4);
-          block(x - 3, 47, 19, 3);
-          block(x - 1, 51, 15, 2);
-          block(x - 2, 125, 17, 5);
-          block(x - 4, 131, 21, 5);
-        }
-        // Stairway recedes toward the left side of the dark opening.
-        for (let step = 0; step < 7; step++) {
-          const y = 99 + step * 5;
-          const w = 5 + step * 6;
-          block(23, y, w, 5);
-          block(23, y + 4, w, 1, '#000');
-        }
-        // Stepped plinth with a thin black joint, matching the reference silhouette.
-        block(4, 136, 80, 4); block(2, 141, 84, 3);
-        block(7, 134, 15, 2); block(66, 134, 15, 2);
-        // Fine decorative incisions and double mouldings on the column capitals.
-        for (const x of [9, 66]) {
-          block(x - 3, 44, 19, .5, '#000');
-          block(x - 1, 49, 15, .5, '#000');
-          block(x - 2, 128, 17, .5, '#000');
-          for (const groove of [2.5, 9.5]) {
-            block(x + groove, 56, .5, 65, '#000');
-            block(x + groove + .5, 57, .5, 63);
-          }
-          block(x + 3, 53, 7, .5, '#000');
-          block(x + 3, 122, 7, .5, '#000');
-        }
-        block(41, 7, 7, .5, '#000'); block(42, 9, 5, .5, '#000');
-        block(43, 11, 3, 3, '#000'); block(44, 11, 1, 1);
-        stoneTexture();
-        // A few square motes rise above the arch in discrete animation steps.
-        if (!motion.matches) {
-          for (let i = 0; i < 7; i++) {
-            const offset = (i * 7 + Math.floor(time * 4)) % 30;
-            if ((i + Math.floor(time)) % 3) block(29 + (i * 13 % 31), -4 - offset, 1, 1);
-          }
-        }
-      }
-      function animate(time) {
-        if (time - lastFrame >= 80) { draw(time); lastFrame = time; }
-        frame = requestAnimationFrame(animate);
-      }
-      function restart() {
-        cancelAnimationFrame(frame);
-        if (motion.matches || document.hidden) draw(0);
-        else frame = requestAnimationFrame(animate);
-      }
-      document.querySelectorAll('.portal-link, .start').forEach(link => {
-        ['pointerenter', 'focus'].forEach(type => link.addEventListener(type, () => { active = true; }));
-        ['pointerleave', 'blur'].forEach(type => link.addEventListener(type, () => { active = false; }));
-      });
-      window.addEventListener('resize', resize);
-      document.addEventListener('visibilitychange', restart);
-      motion.addEventListener('change', restart);
-      resize(); restart();
-    })();
-  </script>
+
+      wispLight += shape * wisp.strength;
+    }
+
+    outward = Math.min(outward, 0.24);
+    inward = Math.min(inward, 0.18);
+
+    // 内外边缘以不同节奏轻微起伏。
+    const outerEdge =
+      0.88
+      + IRREGULARITY * (
+        outward
+        + 0.025 * Math.sin(
+          angle * 3 + time * 0.31
+        )
+        + 0.018 * Math.sin(
+          angle * 7 - time * 0.23
+        )
+      );
+
+    const innerEdge =
+      0.57
+      + IRREGULARITY * (
+        -inward
+        + 0.025 * Math.sin(
+          angle * 2 - time * 0.27
+        )
+        + 0.018 * Math.sin(
+          angle * 5 + time * 0.19
+        )
+      );
+
+    const belt =
+      (r - innerEdge) / (outerEdge - innerEdge);
+
+    const mask =
+      smoothstep(0, 0.15, belt)
+      * (1 - smoothstep(0.76, 1, belt));
+
+    if (mask <= 0 && r > 0.72) continue;
+
+    // 局部扭曲：各段流速和弯曲方向不完全相同。
+    const flowingAngle =
+      angle
+      + 0.13 * Math.sin(
+        angle * 2 + time * 0.29
+      )
+      + 0.07 * Math.sin(
+        angle * 5 - time * 0.21
+      );
+
+    const flowingRadius =
+      0.56 + belt * 0.40
+      + 0.025 * Math.sin(
+        angle * 3 + time * 0.33 + belt * 5
+      );
+
+    // 主光带持续卷动，但自身也会拉伸和变形。
+    const ribbonPhase =
+      flowingAngle * 3
+      - flowingRadius * 10
+      - time * 0.55
+      + 0.85 * Math.sin(
+        angle * 2
+        + flowingRadius * 6
+        + time * 0.30
+      );
+
+    const ribbons = Math.pow(
+      Math.max(0, Math.cos(ribbonPhase)),
+      2
+    );
+
+    // 细流纹与主光带使用不同的变化节奏。
+    const filamentPhase =
+      flowingRadius * 43
+      + flowingAngle * 3
+      - time * 0.38
+      + Math.sin(
+        angle * 4 - time * 0.26
+      );
+
+    const filaments = Math.pow(
+      Math.max(0, Math.cos(filamentPhase)),
+      10
+    );
+
+    // 大片光带时聚时散，形成暂时性的缺口。
+    const gathering =
+      0.5 + 0.5 * Math.sin(
+        angle * 2
+        + belt * 4
+        - time * 0.43
+        + 0.9 * Math.sin(
+          angle * 3 + time * 0.17
+        )
+      );
+
+    const continuity =
+      0.18 + 0.82 * smoothstep(
+        0.12,
+        0.80,
+        gathering
+      );
+
+    const envelope = Math.exp(
+      -Math.pow(
+        (flowingRadius - 0.77) / 0.16,
+        2
+      )
+    );
+
+    let density =
+      mask
+      * envelope
+      * (
+        0.05
+        + 0.85 * ribbons
+        + 0.45 * filaments
+      )
+      * continuity;
+
+    // 新生成的能量丝会短暂提亮附近边缘。
+    const edgeLight = Math.exp(
+      -Math.pow((belt - 0.78) / 0.16, 2)
+    );
+
+    density +=
+      mask
+      * edgeLight
+      * Math.min(wispLight, 1.5)
+      * 0.30;
+
+// ========== 内部统一向内卷动 ==========
+{
+  const ROTATE_SPEED = 0.22; // 旋转速度
+  const INWARD_SPEED = 0.16; // 向内收拢速度
+
+  // 同一片纹理整体旋转、向内移动。
+  const movingDepth =
+    -Math.log(Math.max(r, 0.025) / 0.72)
+    - time * INWARD_SPEED;
+
+  const movingAngle =
+    angle - time * ROTATE_SPEED;
+
+  // 旋涡弯曲程度。
+  const twist =
+    movingAngle - movingDepth * 1.65;
+
+  // 所有纹理共用这组坐标。
+  // 不再分别添加不同的时间变化。
+  const textureX =
+    Math.cos(twist) * 2.4
+    + movingDepth * 0.70;
+
+  const textureY =
+    Math.sin(twist) * 2.4
+    + movingDepth * 0.35;
+
+  const largeTexture = portalFlowNoise(
+    textureX,
+    textureY
+  );
+
+  const smallTexture = portalFlowNoise(
+    textureX * 1.8 + 7,
+    textureY * 1.8 - 3
+  );
+
+  const field =
+    largeTexture * 0.82
+    + smallTexture * 0.18;
+
+  // 保留自然分叉，但降低细碎纹理的比例。
+  const ridge = Math.max(
+    0,
+    1 - Math.abs(field - 0.52) * 3.6
+  );
+
+  const flowingTexture = Math.pow(ridge, 2);
+
+  // 亮段跟着同一片纹理移动。
+  const highlightTexture = portalFlowNoise(
+    textureX * 0.8 + 13,
+    textureY * 0.8 + 4
+  );
+
+  const denseParts =
+    smoothstep(0.65, 0.95, flowingTexture)
+    * smoothstep(0.35, 0.75, highlightTexture);
+
+  const inwardMask =
+    smoothstep(0.01, 0.055, r)
+    * (1 - smoothstep(0.57, 0.72, r));
+
+  const inwardDensity =
+    inwardMask
+    * (
+      0.07
+      + 0.52 * flowingTexture
+      + 0.25 * denseParts
+    );
+
+  density = Math.max(density, inwardDensity);
+}
+
+
+    
+    density *=
+      DENSITY * (1 + hoverAmount * 0.12);
+
+    density = Math.max(
+      0,
+      Math.min(0.98, density)
+    );
+
+    // 像素位置固定，只改变出现与消失。
+    if (density >= point.threshold) {
+      ctx.fillRect(
+        point.x,
+        point.y,
+        dotSize,
+        dotSize
+      );
+    }
+  }
+}
+
+  function animate(now) {
+    if (document.hidden) {
+      frame = 0;
+      return;
+    }
+
+    if (
+      previousTime !== null &&
+      now - previousTime < 1000 / 30
+    ) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
+
+    const delta = previousTime === null
+      ? 0
+      : Math.min((now - previousTime) / 1000, 0.1);
+
+    previousTime = now;
+
+    const targetHover = hovering ? 1 : 0;
+
+    hoverAmount +=
+      (targetHover - hoverAmount)
+      * Math.min(1, delta * 5);
+
+    if (!motion.matches) {
+      time +=
+        delta
+        * FLOW_SPEED
+        * (1 + hoverAmount * 0.20);
+    }
+
+    draw();
+
+    if (motion.matches) {
+      frame = 0;
+      return;
+    }
+
+    frame = requestAnimationFrame(animate);
+  }
+
+  function restart() {
+    cancelAnimationFrame(frame);
+    previousTime = null;
+
+    draw();
+
+    if (!document.hidden && !motion.matches) {
+      frame = requestAnimationFrame(animate);
+    }
+  }
+
+  links.forEach(link => {
+    link.addEventListener("pointerenter", () => {
+      hovering = true;
+    });
+
+    link.addEventListener("pointerleave", () => {
+      hovering = false;
+    });
+
+    link.addEventListener("focus", () => {
+      hovering = true;
+    });
+
+    link.addEventListener("blur", () => {
+      hovering = false;
+    });
+  });
+
+  window.addEventListener("resize", resize);
+
+  document.addEventListener(
+    "visibilitychange",
+    restart
+  );
+
+  motion.addEventListener("change", restart);
+
+  window.addEventListener("pagehide", () => {
+    cancelAnimationFrame(frame);
+  });
+
+  window.addEventListener("pageshow", restart);
+
+  resize();
+  restart();
+})();
+</script>
 <script>
 (() => {
   const overlay = document.getElementById("tunnel-transition");
