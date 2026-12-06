@@ -138,6 +138,42 @@ body.is-entering .home {
 #tunnel-transition {
   transition: none;
 }
+.start,
+.start:hover,
+.start:focus-visible,
+.start:active {
+  padding: 12px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-decoration: none;
+}
+
+.start:hover {
+  opacity: 0.7;
+}
+
+.start:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 6px;
+}
+
+.home {
+  transition:
+    transform 1100ms cubic-bezier(.4, 0, .25, 1);
+}
+
+body.is-entering .home {
+  transform: scale(var(--portal-scale, 12));
+  opacity: 1;
+  filter: none;
+  pointer-events: none;
+}
   </style>
 </head>
 <body>
@@ -145,7 +181,7 @@ body.is-entering .home {
     <a class="portal-link" href="starfield.html" aria-label="Enter the portal">
       <canvas id="portal" width="208" height="320" aria-hidden="true"></canvas>
     </a>
-    <a class="start" href="starfield.html">START</a>
+    <a class="start" href="starfield.html">WELCOME</a>
   </main>
   <!-- 全屏穿越过场 -->
 <div id="tunnel-transition" aria-hidden="true">
@@ -768,7 +804,7 @@ function portalFlowNoise(x, y) {
 
   const DOT_SIZE = 2;        // 像素点大小，单位 px
   const DOT_SPACING = 6;     // 点与点的间距，必须大于 DOT_SIZE
-  const SPEED = 4;        // 前进速度
+  const SPEED = 3;        // 前进速度
   const DURATION = 4800;     // 隧道持续时间，单位毫秒
   const BRIGHTNESS = 2.1;    // 整体亮度
 
@@ -1239,65 +1275,78 @@ gl_FragColor = vec4(vec3(visible), 1.0);
   }
 
   function enterPortal(event) {
-    if (
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.button > 0
-    ) {
-      return;
-    }
+  if (
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button > 0
+  ) {
+    return;
+  }
 
-    event.preventDefault();
+  event.preventDefault();
 
-    if (running) return;
+  if (running) return;
 
-    running = true;
-    ending = false;
+  if (reducedMotion.matches) {
+    location.assign(NEXT_PAGE);
+    return;
+  }
 
-    overlay.classList.remove("is-active", "is-ending");
-    overlay.style.transition = "none";
+  running = true;
+  ending = false;
 
-    const portalRect = portal.getBoundingClientRect();
-    const homeRect = home.getBoundingClientRect();
+  cancelAnimationFrame(animationFrame);
 
-    // 放大中心放在门洞内部。
-    home.style.transformOrigin = `
-      ${portalRect.left - homeRect.left + portalRect.width * 0.5}px
-      ${portalRect.top - homeRect.top + portalRect.height * 0.45}px
-    `;
+  const portalRect = portal.getBoundingClientRect();
+  const homeRect = home.getBoundingClientRect();
 
-    const scale = Math.max(
-      innerWidth / (portalRect.width * 0.32),
-      innerHeight / (portalRect.height * 0.32)
-    ) * 1.25;
+  // 向旋涡正中心推进。
+  home.style.transformOrigin = `
+    ${portalRect.left - homeRect.left + portalRect.width * 0.5}px
+    ${portalRect.top - homeRect.top + portalRect.height * 0.5}px
+  `;
 
-    home.style.setProperty(
-      "--portal-scale",
-      Math.max(16, scale)
-    );
+  const scale = Math.max(
+    innerWidth / (portalRect.width * 0.42),
+    innerHeight / (portalRect.height * 0.42)
+  ) * 1.15;
 
+  home.style.setProperty(
+    "--portal-scale",
+    Math.max(8, scale)
+  );
+
+  // 先准备好隧道画面，避免接入时才开始绘制。
+  overlay.classList.remove("is-ending");
+
+  overlay.style.transition = "none";
+  overlay.style.opacity = "0";
+
+  resizeTunnel();
+  renderTunnel(0);
+
+  overlay.classList.add("is-active");
+  overlay.setAttribute("aria-hidden", "false");
+
+  // 确保浏览器记录初始透明状态。
+  void overlay.offsetWidth;
+
+  // 隧道立即开始运动。
+  startedAt = performance.now();
+  animationFrame = requestAnimationFrame(animate);
+
+  requestAnimationFrame(() => {
+    // 旋涡放大与隧道显现同时进行。
     document.body.classList.add("is-entering");
 
-    if (reducedMotion.matches) {
-      setTimeout(() => location.assign(NEXT_PAGE), 250);
-      return;
-    }
+    overlay.style.transition =
+      "opacity 1000ms cubic-bezier(.4, 0, .25, 1)";
 
-    resizeTunnel();
-
-    // 等门放大到屏幕外，再接上隧道。
-    setTimeout(() => {
-      renderTunnel(0);
-
-      overlay.classList.add("is-active");
-      overlay.setAttribute("aria-hidden", "false");
-
-      startedAt = performance.now();
-      animationFrame = requestAnimationFrame(animate);
-    }, 950);
-  }
+    overlay.style.opacity = "1";
+  });
+}
 
   document.querySelectorAll(".portal-link, .start")
     .forEach(link => {
