@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="telescope.css" />
 </head>
 <body>
-
+<canvas id="telescope-background" aria-hidden="true"></canvas>
 <main class="stage">
 
   <!-- 左：星球 / 星系图片 -->
@@ -293,6 +293,273 @@
 </svg>
 </button>
 
+<script>
+(() => {
+  const bg = document.getElementById("telescope-background");
 
+  if (!bg || bg.dataset.running) return;
+  bg.dataset.running = "true";
+
+  const g = bg.getContext("2d");
+  if (!g) return;
+
+  const PIXEL = 2;
+  const LOOP = 90;
+
+  const layers = [
+    { speed: 1, size: 1, per: 320, twinkle: 0.30 },
+    { speed: 2, size: 1, per: 640, twinkle: 0.30 },
+    { speed: 4, size: 2, per: 3200, twinkle: 0.60 }
+  ];
+
+  let width;
+  let height;
+  let stars = [];
+  let meteors = [];
+  let galaxy;
+
+  const mouse = { x: -1000, y: -1000 };
+
+  function seededRandom(seed) {
+    return () => {
+      seed |= 0;
+      seed = (seed + 0x6D2B79F5) | 0;
+
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildGalaxy(random) {
+    const tile = document.createElement("canvas");
+    tile.width = width;
+    tile.height = height;
+
+    const context = tile.getContext("2d");
+    const image = context.createImageData(width, height);
+    const tau = Math.PI * 2;
+
+    const waves = Array.from({ length: 6 }, () => ({
+      x: 1 + Math.floor(random() * 4),
+      y: 1 + Math.floor(random() * 5),
+      phase: random() * tau,
+      strength: 0.5 + random() * 0.5
+    }));
+
+    const total = waves.reduce(
+      (sum, wave) => sum + wave.strength,
+      0
+    );
+
+    const bayer = [
+      0, 8, 2, 10,
+      12, 4, 14, 6,
+      3, 11, 1, 9,
+      15, 7, 13, 5
+    ];
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const u = x / width;
+        const v = y / height;
+
+        const centre =
+          0.5 + 0.22 * Math.sin(tau * (u + 0.1));
+
+        const distance = (v - centre) / 0.15;
+        const band = Math.exp(-distance * distance);
+
+        let noise = 0;
+
+        for (const wave of waves) {
+          noise += wave.strength * Math.sin(
+            tau * (wave.x * u + wave.y * v)
+            + wave.phase
+          );
+        }
+
+        noise = noise / total * 0.5 + 0.5;
+
+        const density =
+          band * (0.1 + 0.9 * noise * noise) * 0.26;
+
+        const threshold =
+          (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+
+        if (density > threshold) {
+          const i = (y * width + x) * 4;
+
+          image.data[i] = 255;
+          image.data[i + 1] = 255;
+          image.data[i + 2] = 255;
+          image.data[i + 3] = 255;
+        }
+      }
+    }
+
+    context.putImageData(image, 0, 0);
+    return tile;
+  }
+
+  function resizeBackground() {
+    const dpr = window.devicePixelRatio || 1;
+    const block = Math.max(1, Math.round(PIXEL * dpr));
+
+    width = Math.ceil(innerWidth * dpr / block);
+    height = Math.ceil(innerHeight * dpr / block);
+
+    bg.width = width;
+    bg.height = height;
+
+    bg.style.width = `${width * block / dpr}px`;
+    bg.style.height = `${height * block / dpr}px`;
+
+    const random = seededRandom(20261031);
+    stars = [];
+
+    for (const layer of layers) {
+      const count = Math.round(width * height / layer.per);
+
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          layer,
+          x: Math.floor(random() * width),
+          y: Math.floor(random() * height),
+          twinkle: random() < layer.twinkle,
+          flashes: 2 + Math.floor(random() * 10),
+          phase: random(),
+          duty: 0.35 + random() * 0.4,
+          cross: layer.size === 2 && random() < 0.35,
+          pushX: 0,
+          pushY: 0
+        });
+      }
+    }
+
+    galaxy = buildGalaxy(random);
+
+    meteors = Array.from({ length: 3 }, (_, i) => ({
+      start: (i + random() * 0.6) / 3,
+      x: width * (0.5 + random() * 0.45),
+      y: height * (0.05 + random() * 0.4),
+      vx: -width * (0.22 + random() * 0.1),
+      vy: height * (0.18 + random() * 0.12)
+    }));
+  }
+
+  function renderBackground(now) {
+    const progress = (now / 1000 / LOOP) % 1;
+
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, width, height);
+
+    const offset = Math.floor(width * progress) % width;
+
+    g.drawImage(galaxy, -offset, 0);
+    g.drawImage(galaxy, width - offset, 0);
+
+    g.fillStyle = "#fff";
+
+    for (const star of stars) {
+      const shift = Math.floor(
+        star.layer.speed * width * progress
+      );
+
+      const baseX =
+        ((star.x - shift) % width + width) % width;
+
+      let dx = baseX - mouse.x;
+      const dy = star.y - mouse.y;
+      let distance = Math.hypot(dx, dy);
+
+      let pushX = 0;
+      let pushY = 0;
+
+      if (distance < 23) {
+        if (distance < 0.1) {
+          dx = 1;
+          distance = 1;
+        }
+
+        const force = (1 - distance / 23) * 10;
+
+        pushX = dx / distance * force;
+        pushY = dy / distance * force;
+      }
+
+      star.pushX += (pushX - star.pushX) * 0.18;
+      star.pushY += (pushY - star.pushY) * 0.18;
+
+      if (
+        star.twinkle &&
+        (star.flashes * progress + star.phase) % 1 >= star.duty
+      ) {
+        continue;
+      }
+
+      const x = Math.round(baseX + star.pushX);
+      const y = Math.round(star.y + star.pushY);
+
+      g.fillRect(x, y, star.layer.size, star.layer.size);
+
+      if (star.cross) {
+        g.fillRect(x - 2, y, 5, 1);
+        g.fillRect(x, y - 2, 1, 5);
+      }
+    }
+
+    const duration = 1.4 / LOOP;
+
+    for (const meteor of meteors) {
+      const phase =
+        ((progress - meteor.start) % 1 + 1) % 1;
+
+      if (phase >= duration) continue;
+
+      const t = phase / duration;
+
+      for (let i = 0; i < 10; i++) {
+        const tail = t - i * 0.035;
+
+        if (tail < 0) break;
+        if (i > 2 && i % 2) continue;
+
+        const size = i === 0 ? 2 : 1;
+
+        g.fillRect(
+          Math.round(meteor.x + meteor.vx * tail),
+          Math.round(meteor.y + meteor.vy * tail),
+          size,
+          size
+        );
+      }
+    }
+
+    requestAnimationFrame(renderBackground);
+  }
+
+  window.addEventListener("pointermove", event => {
+    const rect = bg.getBoundingClientRect();
+
+    mouse.x =
+      (event.clientX - rect.left) / rect.width * width;
+
+    mouse.y =
+      (event.clientY - rect.top) / rect.height * height;
+  });
+
+  window.addEventListener("pointerleave", () => {
+    mouse.x = -1000;
+    mouse.y = -1000;
+  });
+
+  window.addEventListener("resize", resizeBackground);
+
+  resizeBackground();
+  requestAnimationFrame(renderBackground);
+})();
+</script>
 </body>
 </html>

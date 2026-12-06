@@ -758,3 +758,25 @@ document.querySelectorAll(".win").forEach(win => {
     initPanelIcons();
   }
 })();
+
+// 根据图片窗口内容区的宽高，切换排版。
+{
+  const pictureWindow = document.querySelector(".win.panel-left");
+  const body = pictureWindow?.querySelector(".win-body");
+
+  if (pictureWindow && body) {
+    const observer = new ResizeObserver(() => {
+      const { width, height } = body.getBoundingClientRect();
+
+      // 窗口收起时不改变排版。
+      if (width <= 0 || height <= 0) return;
+
+      pictureWindow.classList.toggle(
+        "is-landscape",
+        width > height
+      );
+    });
+
+    observer.observe(body);
+  }
+}

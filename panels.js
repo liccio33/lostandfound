@@ -11,11 +11,48 @@
   const PW = 66, PH = 128;                       // 两个小画布的大小（像素格子）
 
   /* ---------- 想放什么天体，改这里 ---------- */
-  const TARGETS = [
-    { name: "SATURN",    type: "GAS GIANT",     dist: "9.6 AU",    mag: "+0.7",  temp: "134 K", ra: "22H 40M", dec: "-10 05", pic: drawSaturn },
-    { name: "ANDROMEDA", type: "SPIRAL GALAXY", dist: "2.5 MLY",   mag: "+3.4",  temp: "---",   ra: "00H 43M", dec: "+41 16", pic: drawGalaxy },
-    { name: "MOON",      type: "SATELLITE",     dist: "384400 KM", mag: "-12.7", temp: "220 K", ra: "--",      dec: "--",     pic: drawMoon },
-  ];
+const TARGETS = [
+  {
+    name: "SATURN",
+    type: "GAS GIANT",
+    dist: "9.6 AU",
+    mag: "+0.7",
+    temp: "134 K",
+    ra: "22H 40M",
+    dec: "-10 05",
+    pic: drawSaturn
+  },
+  {
+    name: "ANDROMEDA",
+    type: "SPIRAL GALAXY",
+    dist: "2.5 MLY",
+    mag: "+3.4",
+    temp: "---",
+    ra: "00H 43M",
+    dec: "+41 16",
+    pic: drawGalaxy
+  },
+  {
+    name: "MOON",
+    type: "SATELLITE",
+    dist: "384400 KM",
+    mag: "-12.7",
+    temp: "220 K",
+    ra: "--",
+    dec: "--",
+    pic: drawMoon
+  },
+  {
+    name: "EARTH",
+    type: "TERRESTRIAL PLANET",
+    dist: "---",
+    mag: "---",
+    temp: "---",
+    ra: "--",
+    dec: "--",
+    pic: drawEarth
+  }
+];
 
   /* ---------- 3×5 的小字 ---------- */
   const FONT = {
@@ -147,6 +184,212 @@ function textWidth(str) {
     }
   }
 
+function drawEarth(put) {
+  stars(put, 22, 12);
+
+  // 美洲朝向观察者的像素轮廓。
+  const landShapes = [
+    // 北美洲
+    [
+      [11,16],[14,12],[20,10],[27,10],
+      [30,12],[29,16],[26,17],[25,21],
+      [22,24],[19,23],[17,21],[13,21]
+    ],
+
+    // 中美洲
+    [
+      [21,22],[24,23],[25,25],[28,26],
+      [29,28],[27,29],[25,27],[23,26]
+    ],
+
+    // 南美洲
+    [
+      [28,27],[33,25],[38,27],[42,30],
+      [41,34],[38,37],[36,41],[35,45],
+      [32,50],[30,49],[31,43],[30,39],
+      [28,36],[27,31]
+    ],
+
+    // 格陵兰
+    [
+      [30,10],[34,8],[37,10],
+      [36,14],[33,17],[31,15]
+    ],
+
+    // 右侧地平线附近的陆地
+    [
+      [49,20],[52,22],[53,27],
+      [51,31],[49,28],[48,24]
+    ]
+  ];
+
+  // 避开主要大陆轮廓的断续云带。
+  const cloudPaths = [
+    [[13,18],[12,22],[15,24],[19,23]],
+    [[17,27],[20,29],[24,30],[28,29],[30,31]],
+    [[12,36],[15,39],[18,40],[21,43]],
+    [[25,17],[29,16],[33,18],[37,18],[39,20]],
+    [[26,34],[27,36],[29,37]],
+    [[37,38],[40,39],[44,38]],
+    [[36,44],[39,46],[38,49]]
+  ];
+
+  function inside(x, y, polygon) {
+    let hit = false;
+
+    for (
+      let i = 0, j = polygon.length - 1;
+      i < polygon.length;
+      j = i++
+    ) {
+      const [ax, ay] = polygon[i];
+      const [bx, by] = polygon[j];
+
+      if (
+        (ay > y) !== (by > y) &&
+        x < (bx - ax) * (y - ay) / (by - ay) + ax
+      ) {
+        hit = !hit;
+      }
+    }
+
+    return hit;
+  }
+
+  function distanceToPath(x, y, path) {
+    let nearest = Infinity;
+
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1];
+      const [bx, by] = path[i];
+
+      const dx = bx - ax;
+      const dy = by - ay;
+
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((x - ax) * dx + (y - ay) * dy)
+          / (dx * dx + dy * dy)
+        )
+      );
+
+      nearest = Math.min(
+        nearest,
+        Math.hypot(
+          x - ax - t * dx,
+          y - ay - t * dy
+        )
+      );
+    }
+
+    return nearest;
+  }
+
+  const radius = 22;
+
+  const levels = [
+    24, 48, 72, 104, 136,
+    168, 200, 224, 248
+  ];
+
+  for (let y = 0; y < PIC; y++) {
+    for (let x = 0; x < PIC; x++) {
+      const px = x + 0.5;
+      const py = y + 0.5;
+
+      const nx = (px - 30) / radius;
+      const ny = (py - 30) / radius;
+
+      const d2 = nx * nx + ny * ny;
+
+      if (d2 > 1) continue;
+
+      const nz = Math.sqrt(1 - d2);
+
+      const land = landShapes.some(shape =>
+        inside(px, py, shape)
+      );
+
+      const patch = hash(
+        Math.floor(x / 3),
+        Math.floor(y / 3),
+        24
+      );
+
+      // 深色海洋、浅色大陆。
+      let surface = land
+        ? 172 + patch * 32
+        : 55 + patch * 13;
+
+      // 美洲西侧的山脉暗纹。
+      if (
+        land &&
+        (
+          (y < 23 && x < 21 && x > 17) ||
+          (y > 31 && x > 30 && x < 33)
+        )
+      ) {
+        surface -= 30;
+      }
+
+      const cloudDistance = Math.min(
+        ...cloudPaths.map(path =>
+          distanceToPath(px, py, path)
+        )
+      );
+
+      const cloudWidth =
+        0.85 + hash(
+          Math.floor(x / 2),
+          Math.floor(y / 2),
+          31
+        ) * 0.65;
+
+      if (cloudDistance < cloudWidth) {
+        surface = 235;
+      }
+
+      // 两极冰层。
+      const iceEdge =
+        Math.sin(x * 0.65) * 0.025;
+
+      if (
+        ny < -0.84 + iceEdge ||
+        ny > 0.83 + iceEdge
+      ) {
+        surface = 231;
+      }
+
+      // 柔和的球面受光，保留下半球的细节。
+      const light = Math.max(
+        0,
+        -0.40 * nx - 0.20 * ny + 0.90 * nz
+      );
+
+      let value =
+        surface * (0.55 + 0.45 * light);
+
+      value += (
+        BAYER[(y & 3) * 4 + (x & 3)] / 16
+        - 0.5
+      ) * 5;
+
+      const index = Math.max(
+        0,
+        Math.min(
+          levels.length - 1,
+          Math.round(
+            value / 255 * (levels.length - 1)
+          )
+        )
+      );
+
+      put(x, y, levels[index]);
+    }
+  }
+}
   const pictures = TARGETS.map((t) => {
     const c = document.createElement("canvas");
     c.width = c.height = PIC;
@@ -159,17 +402,18 @@ function textWidth(str) {
 
   /* ---------- 天体在星空中的位置 ---------- */
 
-  const positions = [
-    { x: 0, y: 0, size: 46 },        // 土星
-    { x: 1.8, y: -1.1, size: 64 },   // 仙女座星系
-    { x: -1.65, y: 0.95, size: 48 }  // 月球
-  ];
+const positions = [
+  { x: 0, y: 0, size: 46 },        // 土星
+  { x: 1.8, y: -1.1, size: 64 },   // 仙女座星系
+  { x: -1.65, y: 0.95, size: 48 }, // 月球
+  { x: 0.95, y: 1.65, size: 52 }   // 地球
+];
 
   TARGETS.forEach((target, i) => {
     Object.assign(target, positions[i]);
   });
 
-  const descriptions = [
+const descriptions = [
   {
     description:
       "A ringed planet in Earth's solar system.",
@@ -187,6 +431,12 @@ function textWidth(str) {
       "Earth's only natural satellite.",
     note:
       "Humans watched its phases, imagined stories, and eventually walked on its surface."
+  },
+  {
+    description:
+      "The third planet from the Sun, with oceans, continents, and a thin atmosphere.",
+    note:
+      "Humans once called it home. Its light is still travelling."
   }
 ];
 

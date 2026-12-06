@@ -122,15 +122,15 @@ canvas {
 #picture-toggle {
   position: fixed;
   top: 28px;
-  left: 28px;
-  right: auto;
+  right: 28px;
+  left: auto;
   bottom: auto;
 }
 
 /* 文件夹：右上 */
 #data-toggle {
   position: fixed;
-  top: 28px;
+  top: 160px;
   right: 28px;
   left: auto;
   bottom: auto;
@@ -576,4 +576,74 @@ canvas {
     grid-template-rows: auto;
     gap: 16px;
   }
+}
+
+/* 默认竖窗口：上图下文字 */
+.win.panel-left .responsive-panel .object-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+
+  height: auto;
+  align-items: start;
+  gap: 12px;
+}
+
+/* 横窗口：左图右文字 */
+.win.panel-left.is-landscape .responsive-panel .object-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  grid-template-rows: auto;
+  gap: 16px;
+}
+
+/* 图片窗口 */
+.win.panel-left {
+  --w: 270px;
+  --h: 370px;
+}
+
+/* 数据窗口 */
+.win.panel-right {
+  --w: 240px;
+  --h: 420px;
+}
+
+/* 图片窗口 */
+.win.panel-left {
+  left: -30px;
+  top: 50px;
+}
+
+/* 数据窗口 */
+.win.panel-right {
+  left: auto;
+  right: -15px;
+  top: 200px;
+}
+
+/* 页面底色 */
+html,
+body {
+  background: #000;
+}
+
+/* 星空背景 */
+#telescope-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+
+  display: block;
+  max-width: none;
+  max-height: none;
+
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* 望远镜和窗口显示在背景上方 */
+.stage {
+  position: relative;
+  z-index: 1;
+  background: transparent;
 }
