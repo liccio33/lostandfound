@@ -561,5 +561,623 @@
   requestAnimationFrame(renderBackground);
 })();
 </script>
+
+<style>
+  #ti-finish,
+  #ti-report {
+    font-family: "Press Start 2P", "Courier New", monospace;
+    font-size: 11px;
+    line-height: 1.9;
+    color: #111;
+  }
+
+  #ti-finish,
+  #ti-report button {
+    padding: 9px 13px;
+    border: 2px solid;
+    border-color: #fff #444 #444 #fff;
+    background: #c0c0c0;
+    color: #111;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  #ti-finish:active,
+  #ti-report button:active:not(:disabled) {
+    border-color: #444 #fff #fff #444;
+  }
+
+  #ti-finish {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 80;
+  }
+
+  #ti-report {
+    width: min(660px, calc(100vw - 32px));
+    max-height: 86vh;
+    max-height: 86svh;
+    padding: 4px;
+    box-sizing: border-box;
+
+    border: 2px solid;
+    border-color: #eee #444 #444 #eee;
+
+    background: #c0c0c0;
+    overflow: auto;
+    box-shadow: 6px 6px 0 #000;
+  }
+
+  #ti-report::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+
+  #ti-report *,
+  #ti-report *::before,
+  #ti-report *::after {
+    box-sizing: border-box;
+  }
+
+  #ti-report [hidden],
+  #ti-finish[hidden] {
+    display: none !important;
+  }
+
+  /* 顶部窗口栏 */
+  #ti-report .ti-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 5px 7px;
+    background: #444;
+    color: #fff;
+  }
+
+  #ti-report .ti-close {
+    padding: 0 5px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+
+  /* 报告纸张 */
+  #ti-report .ti-sheet {
+    margin: 12px;
+    padding: 20px;
+
+    border: 2px solid;
+    border-color: #666 #fff #fff #666;
+    background: #e2e2e2;
+  }
+
+  #ti-report h2 {
+    margin: 0 0 18px;
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  #ti-report dl {
+    margin: 0;
+  }
+
+  #ti-report dt {
+    margin-top: 12px;
+    color: #555;
+  }
+
+  #ti-report dd {
+    margin: 3px 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  #ti-report fieldset {
+    min-width: 0;
+    margin: 24px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  #ti-report legend {
+    margin-bottom: 12px;
+  }
+
+  /* 答案选项 */
+  #ti-report label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    margin: 0 0 9px;
+    padding: 9px;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  #ti-report label:has(input:checked) {
+    border-color: #777;
+    background: #ccc;
+  }
+
+  #ti-report input[type="radio"] {
+    appearance: none;
+    flex: 0 0 12px;
+
+    width: 12px;
+    height: 12px;
+    margin: 4px 0 0;
+
+    border: 2px solid #333;
+    border-radius: 0;
+    background: #eee;
+  }
+
+  #ti-report input[type="radio"]:checked {
+    background: #333;
+    box-shadow: inset 0 0 0 2px #eee;
+  }
+
+  #ti-report :focus-visible,
+  #ti-finish:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 3px;
+  }
+
+  #ti-report .ti-note {
+    color: #555;
+    font-size: 10px;
+  }
+
+  #ti-report #ti-feedback {
+    min-height: 2em;
+  }
+
+  #ti-report .ti-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  #ti-report button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  #ti-report .ti-answer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 2px solid #aaa;
+  }
+
+  /* 归档印章 */
+  #ti-report #ti-stamp {
+    margin-top: 24px;
+    padding: 12px 8px;
+
+    border: 3px solid #333;
+    box-shadow:
+      inset 0 0 0 2px #e2e2e2,
+      inset 0 0 0 4px #333;
+
+    text-align: center;
+    font-size: 12px;
+  }
+
+  @media (max-width: 480px) {
+    #ti-report {
+      font-size: 10px;
+    }
+
+    #ti-report .ti-sheet {
+      margin: 8px;
+      padding: 12px;
+    }
+
+    #ti-finish {
+      right: 14px;
+      bottom: 14px;
+      font-size: 9px;
+    }
+  }
+</style>
+
+<!-- 完成观察后才出现 -->
+<button id="ti-finish" type="button" hidden>
+  FINISH INSPECTION
+</button>
+
+<!-- 报告窗口 -->
+<dialog id="ti-report" aria-labelledby="ti-title">
+  <header class="ti-bar">
+    <span>LOST &amp; FOUND / REPORT</span>
+
+    <button
+      id="ti-close"
+      class="ti-close"
+      type="button"
+      aria-label="Close report"
+    >×</button>
+  </header>
+
+  <div class="ti-sheet">
+    <h2 id="ti-title">
+      OBJECT INSPECTION REPORT — 001
+    </h2>
+
+    <dl>
+      <dt>Object</dt>
+      <dd>Telescope</dd>
+
+      <dt>Origin</dt>
+      <dd>Earth</dd>
+
+      <dt>Observations recovered</dt>
+      <dd id="ti-observations"></dd>
+    </dl>
+
+    <form id="ti-form">
+      <fieldset>
+        <legend>What was this object used for?</legend>
+
+        <label>
+          <input type="radio" name="purpose" value="signals">
+          Sending signals
+        </label>
+
+        <label>
+          <input type="radio" name="purpose" value="observe">
+          Observing distant objects
+        </label>
+
+        <label>
+          <input type="radio" name="purpose" value="time">
+          Measuring time
+        </label>
+      </fieldset>
+
+      <p
+        id="ti-feedback"
+        class="ti-note"
+        role="status"
+      ></p>
+
+      <fieldset id="ti-question-two" hidden>
+        <legend>Why might humans have kept looking?</legend>
+
+        <label>
+          <input type="radio" name="meaning" value="understand">
+          To understand what they did not know.
+        </label>
+
+        <label>
+          <input type="radio" name="meaning" value="imagine">
+          To imagine places they could not reach.
+        </label>
+
+        <label>
+          <input type="radio" name="meaning" value="connection">
+          To feel less alone in the universe.
+        </label>
+
+        <p class="ti-note">
+          This part is your interpretation.
+        </p>
+      </fieldset>
+
+      <div class="ti-actions">
+        <button id="ti-review" type="submit" disabled>
+          REVIEW REPORT
+        </button>
+      </div>
+    </form>
+
+    <!-- 完整档案预览 -->
+    <section id="ti-preview" hidden>
+      <div class="ti-answer">
+        <p>Recorded use</p>
+        <p>Observing distant objects.</p>
+      </div>
+
+      <div class="ti-answer">
+        <p>Archivist's interpretation</p>
+        <p id="ti-interpretation"></p>
+      </div>
+
+      <div id="ti-stamp" role="status" hidden>
+        INSPECTED · ARCHIVED
+      </div>
+
+      <p
+        id="ti-save-message"
+        class="ti-note"
+        role="status"
+      ></p>
+
+      <div class="ti-actions">
+        <button id="ti-edit" type="button">
+          EDIT
+        </button>
+
+        <button id="ti-file" type="button">
+          FILE REPORT
+        </button>
+
+        <button id="ti-return" type="button" hidden>
+          RETURN TO ARCHIVE
+        </button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // 需要完成观察的天体，只在这里调整名单
+  const REQUIRED = [
+    "SATURN",
+    "MOON",
+    "ANDROMEDA",
+    "EARTH"
+  ];
+
+  // 返回页面
+  const RETURN_URL = "./starfield.html";
+
+  const PROGRESS_KEY = "lf:telescope:observed";
+  const REPORT_KEY = "lf:telescope:report:001";
+  const RETURN_KEY = "lf:telescope:report-return";
+
+  const names = {
+    SATURN: "Saturn",
+    MOON: "Moon",
+    ANDROMEDA: "Andromeda",
+    EARTH: "Earth"
+  };
+
+  const meanings = {
+    understand: "To understand what they did not know.",
+    imagine: "To imagine places they could not reach.",
+    connection: "To feel less alone in the universe."
+  };
+
+  function read(key, fallback) {
+    try {
+      return JSON.parse(sessionStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  const savedProgress = read(PROGRESS_KEY, []);
+
+  const seen = new Set(
+    Array.isArray(savedProgress)
+      ? savedProgress.filter(name => REQUIRED.includes(name))
+      : []
+  );
+
+  let archived = read(REPORT_KEY, null);
+
+  if (
+    !archived ||
+    archived.status !== "archived" ||
+    !meanings[archived.meaning]
+  ) {
+    archived = null;
+  }
+
+  if (archived) {
+    REQUIRED.forEach(name => seen.add(name));
+  }
+
+  let announced = false;
+  let filing = false;
+
+  const $ = id => document.getElementById(id);
+
+  const dialog = $("ti-report");
+  const finish = $("ti-finish");
+  const form = $("ti-form");
+
+  const choice = name =>
+    form.querySelector(
+      `input[name="${name}"]:checked`
+    )?.value;
+
+  const complete = () =>
+    REQUIRED.every(name => seen.has(name));
+
+  $("ti-observations").textContent = REQUIRED
+    .map(name => names[name] || name)
+    .join(" / ");
+
+  function showPreview(meaning, isFiled = false) {
+    form.hidden = true;
+    $("ti-preview").hidden = false;
+
+    $("ti-interpretation").textContent = meanings[meaning];
+
+    $("ti-stamp").hidden = !isFiled;
+    $("ti-edit").hidden = isFiled;
+    $("ti-file").hidden = isFiled;
+    $("ti-return").hidden = !isFiled;
+  }
+
+  function openReport() {
+    if (!complete()) return;
+
+    if (archived) {
+      showPreview(archived.meaning, true);
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  function updateCompletion() {
+    if (!complete()) return;
+
+    finish.hidden = false;
+
+    finish.textContent = archived
+      ? "VIEW REPORT"
+      : "FINISH INSPECTION";
+
+    // 首次完成全部观察时自动打开
+    if (!announced && !archived) {
+      announced = true;
+      openReport();
+    }
+  }
+
+  // 给现有 panels.js 调用的接口
+  window.TelescopeInspection = Object.freeze({
+    observe(name) {
+      const id = String(name).trim().toUpperCase();
+
+      if (!REQUIRED.includes(id) || seen.has(id)) {
+        return;
+      }
+
+      seen.add(id);
+
+      try {
+        sessionStorage.setItem(
+          PROGRESS_KEY,
+          JSON.stringify([...seen])
+        );
+      } catch {}
+
+      updateCompletion();
+    }
+  });
+
+  finish.addEventListener("click", openReport);
+
+  $("ti-close").addEventListener("click", () => {
+    if (!filing) dialog.close();
+  });
+
+  dialog.addEventListener("cancel", event => {
+    if (filing) event.preventDefault();
+  });
+
+  dialog.addEventListener("close", () => {
+    finish.focus();
+  });
+
+  // 第一题答对后出现第二题
+  form.addEventListener("change", () => {
+    const correct = choice("purpose") === "observe";
+
+    $("ti-question-two").hidden = !correct;
+
+    $("ti-feedback").textContent = correct
+      ? ""
+      : "Think about what the telescope brought into view. Try again.";
+
+    $("ti-review").disabled =
+      !correct || !meanings[choice("meaning")];
+  });
+
+  // 第二题的三个答案都可以进入预览
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (
+      choice("purpose") !== "observe" ||
+      !meanings[choice("meaning")]
+    ) {
+      return;
+    }
+
+    showPreview(choice("meaning"));
+  });
+
+  $("ti-edit").addEventListener("click", () => {
+    $("ti-preview").hidden = true;
+    form.hidden = false;
+
+    form.querySelector(
+      'input[name="purpose"]:checked'
+    )?.focus();
+  });
+
+  // 保存档案、盖章、返回
+  $("ti-file").addEventListener("click", () => {
+    const meaning = choice("meaning");
+
+    if (
+      filing ||
+      archived ||
+      !complete() ||
+      choice("purpose") !== "observe" ||
+      !meanings[meaning]
+    ) {
+      return;
+    }
+
+    const report = {
+      id: "001",
+      object: "Telescope",
+      origin: "Earth",
+
+      observations: REQUIRED.map(
+        name => names[name] || name
+      ),
+
+      use: "Observing distant objects",
+      meaning,
+      interpretation: meanings[meaning],
+      status: "archived",
+      filedAt: new Date().toISOString()
+    };
+
+    try {
+      sessionStorage.setItem(
+        REPORT_KEY,
+        JSON.stringify(report)
+      );
+
+      sessionStorage.setItem(RETURN_KEY, "1");
+    } catch {
+      $("ti-save-message").textContent =
+        "The report could not be saved. Please try again.";
+
+      return;
+    }
+
+    archived = report;
+    filing = true;
+
+    $("ti-save-message").textContent =
+      "Report filed. Returning to the archive...";
+
+    $("ti-close").disabled = true;
+
+    showPreview(meaning, true);
+
+    finish.textContent = "VIEW REPORT";
+
+    // 留出时间看见印章，再返回
+    setTimeout(() => {
+      window.location.assign(RETURN_URL);
+    }, 1400);
+  });
+
+  $("ti-return").addEventListener("click", () => {
+    window.location.assign(RETURN_URL);
+  });
+
+  updateCompletion();
+})();
+</script>
+
 </body>
 </html>

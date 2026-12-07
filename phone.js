@@ -1619,8 +1619,19 @@ function draw() {
     applyPhotoFilter();
   }
 
-  softL.textContent = v.soft[0];
-  softR.textContent = v.soft[1];
+// 底部提示与实际按键保持一致
+const hints = {
+  home: ["MENU", ""],
+  gallery: ["", "BACK"],
+  text: ["", "BACK"],
+  clock: ["", "BACK"],
+  calling: ["", "BACK"]
+};
+
+const soft = hints[s.name] || v.soft;
+
+softL.textContent = soft[0];
+softR.textContent = soft[1];
 }
 
 // 浏览器尺寸变化时也自动重新计算
@@ -1642,11 +1653,49 @@ window.addEventListener("resize", draw);
     } catch (e) { /* 浏览器不支持声音就算了 */ }
   }
 
-  function press(k) {
+function press(k) {
+  const s = current();
+
+  // 挂断键 / Esc：回到首页
+  if (k === "end") {
     beep(k);
-    const s = current();
-    SCREENS[s.name].key(s, k);
+    return home();
   }
+
+  // BACK / Backspace：返回上一层
+  if (k === "c" || k === "soft-r") {
+    if (s.name === "home") return;
+
+    beep(k);
+
+    // 输入号码时，先删除一位
+    if (s.name === "dial") {
+      return SCREENS.dial.key(s, k);
+    }
+
+    return back();
+  }
+
+  // 阅读页面：确认键不再退出
+  if (
+    (s.name === "text" || s.name === "clock") &&
+    (k === "ok" || k === "soft-l")
+  ) {
+    return;
+  }
+
+  // 图片页面：只用左右键切换
+  if (
+    s.name === "gallery" &&
+    k !== "left" &&
+    k !== "right"
+  ) {
+    return;
+  }
+
+  beep(k);
+  SCREENS[s.name].key(s, k);
+}
 
   // ---------- 鼠标 / 触摸点键盘（右边那张斜着看的键盘特写）----------
   const pad = Keypad.init({ canvas: document.getElementById("keypad"), onPress: (k) => press(k) });

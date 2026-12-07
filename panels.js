@@ -651,6 +651,8 @@ function drawPicture(time) {
     pictureImage.alt = TARGETS[index].name;
     pictureName.textContent = TARGETS[index].name;
     pictureType.textContent = TARGETS[index].type;
+      // 已经对准并成功识别这个天体
+  window.TelescopeInspection?.observe(TARGETS[index].name);
   } else {
     pictureImage.alt = "Unresolved object";
     pictureName.textContent = "UNRESOLVED";
