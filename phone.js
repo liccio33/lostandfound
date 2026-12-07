@@ -1,6 +1,169 @@
 (() => {
   "use strict";
 
+
+// ================= 像素头像 =================
+
+function makePixelAvatar(pattern) {
+  const colors = {
+    ".": "#111",
+    "1": "#555",
+    "2": "#aaa",
+    "3": "#fff"
+  };
+
+  const pixels = pattern.map((row, y) =>
+    [...row].map((color, x) =>
+      `<rect x="${x}" y="${y}" width="1" height="1"
+        fill="${colors[color] || colors["."]}"/>`
+    ).join("")
+  ).join("");
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg"
+      width="16" height="16"
+      viewBox="0 0 16 16"
+      shape-rendering="crispEdges">
+      ${pixels}
+    </svg>
+  `;
+
+  return "data:image/svg+xml;charset=utf-8,"
+    + encodeURIComponent(svg);
+}
+
+const PHONE_AVATARS = {
+  MOM: makePixelAvatar([
+    "................",
+    "................",
+    "......333.......",
+    ".....33333......",
+    "......333.......",
+    "...333222333....",
+    "...333222333....",
+    "...333222333....",
+    "......333.......",
+    ".....33333......",
+    "......333.......",
+    ".......1..22....",
+    "....22.1222.....",
+    ".....2212.......",
+    ".......1........",
+    "................"
+  ]),
+
+  ELAINE: makePixelAvatar([
+    "................",
+    "................",
+    "...22......22...",
+    "...232....232...",
+    "...2332222332...",
+    "...2222222222...",
+    "..222222222222..",
+    "..222222222222..",
+    "..223322223322..",
+    "..221122221122..",
+    "..222221122222..",
+    "...2222112222...",
+    "....22222222....",
+    ".....111111.....",
+    "................",
+    "................"
+  ]),
+
+  MANDY: makePixelAvatar([
+    "................",
+    "...........33...",
+    "..........333...",
+    "..........33....",
+    "................",
+    "......3.........",
+    ".....333........",
+    "....33233.......",
+    "...2222222......",
+    "..222222222.....",
+    ".22222222222....",
+    "1111111111111...",
+    "11111111111111..",
+    "111111111111111.",
+    "................",
+    "................"
+  ]),
+
+  DAD: makePixelAvatar([
+    "................",
+    "................",
+    ".....1...1......",
+    "....1...1.......",
+    "................",
+    "...22222222.....",
+    "...2333332233...",
+    "...23333322.3...",
+    "...23333322.3...",
+    "...2333332233...",
+    "...22222222.....",
+    "....222222......",
+    "................",
+    "..1111111111....",
+    "................",
+    "................"
+  ]),
+
+  SAM: makePixelAvatar([
+    "................",
+    "................",
+    "....222.........",
+    "....2332........",
+    ".....232...22...",
+    "......22..2332..",
+    ".......2.2322...",
+    "...222.2222.....",
+    "...233222.......",
+    "....22222.......",
+    ".......2........",
+    "....3333333.....",
+    ".....22222......",
+    ".....23222......",
+    "......222.......",
+    "................"
+  ]),
+
+  JULY: makePixelAvatar([
+    "................",
+    "................",
+    ".......33.......",
+    ".......33.......",
+    "......2332......",
+    "......2332......",
+    "..333333333333..",
+    "...3222222223...",
+    "....32222223....",
+    ".....222222.....",
+    "....222..222....",
+    "....23....32....",
+    "...33......33...",
+    "................",
+    "................",
+    "................"
+  ])
+};
+
+// 创建头像元素，后面做聊天界面时直接调用。
+function createPhoneAvatar(name) {
+  const image = document.createElement("img");
+
+  image.className = "phone-avatar";
+  image.src = PHONE_AVATARS[name] || PHONE_AVATARS.Mandy;
+  image.alt = name;
+  image.width = 24;
+  image.height = 24;
+  image.draggable = false;
+
+  return image;
+}
+
+
+
   /* =====================================================
      一、让整个页面按整数倍缩放（所有像素点一样大，也不会出现滚动条）
      ===================================================== */
@@ -25,84 +188,787 @@
   // 想固定显示某个时间的话，把 null 换成 { hm: "11:57", ampm: "PM", date: "THU AUG 01" }
   const FIXED_CLOCK = null;
 
-  const MESSAGES = [
-    { from: "UNKNOWN", text: "ARE YOU THERE? IT IS VERY QUIET HERE. I CAN ONLY SEE STARS." },
-    { from: "UNKNOWN", text: "PLEASE ANSWER." },
-    { from: "MOM",     text: "CALL ME BACK WHEN YOU CAN." },
-  ];
+// ================= 短信 =================
 
-  const CONTACTS = [
-    { name: "UNKNOWN", number: "000" },
-    { name: "MOM",     number: "555 0101" },
-    { name: "HOME",    number: "555 0102" },
-  ];
+const MESSAGES = [
+  {
+    from: "MOM",
+    text: [
+      "MOM: Did you get home?",
+      "",
+      "ME: Yeah, just got in.",
+      "",
+      "ME: I took the longer way.",
+      "",
+      "MOM: Good. Sleep well."
+    ].join("\n")
+  },
 
-  const CALL_LOG = [
-    { name: "UNKNOWN", number: "000", note: "MISSED 11:57 PM" },
-    { name: "MOM",     number: "555 0101", note: "DIALED YESTERDAY" },
-  ];
+  {
+    from: "MOM",
+    text: [
+      "MOM: How is the cat?",
+      "",
+      "ME: Still asleep. Sending proof.",
+      "",
+      "MOM: On your clean clothes again.",
+      "",
+      "ME: They belong to him now.",
+      "",
+      "MOM: And how are YOU?",
+      "",
+      "ME: Tired. I'm making dinner.",
+      "",
+      "MOM: Okay. Eat first. Call me after."
+    ].join("\n")
+  },
 
-const PICTURES = [
   {
-    src: "assets/mount.jpg"
+    from: "MOM",
+    text: [
+      "ME: I still have your containers.",
+      "",
+      "MOM: Bring them on Sunday.",
+      "",
+      "ME: All four?",
+      "",
+      "MOM: FOUR?",
+      "",
+      "ME: I washed them.",
+      "",
+      "MOM: Good. I made soup."
+    ].join("\n")
   },
+
   {
-    src: "assets/cat.jpg"
+    from: "Elaine",
+    text: [
+      "Elaine: Same pizza place?",
+      "",
+      "ME: You said you were tired of it.",
+      "",
+      "Elaine: I am.",
+      "",
+      "ME: Seven?",
+      "",
+      "Elaine: Seven."
+    ].join("\n")
   },
+
   {
-    src: "assets/run.jpg"
+    from: "Elaine",
+    text: [
+      "Elaine: Go look out your window.",
+      "",
+      "ME: Which way?",
+      "",
+      "Elaine: West. The clouds are pink.",
+      "",
+      "ME: All I can see is the next building.",
+      "",
+      "Elaine: Wait. Sending you a photo.",
+      "",
+      "ME: Oh.",
+      "",
+      "ME: Stay there. I'm coming down."
+    ].join("\n")
   },
+
   {
-    src: "assets/pizza.jpg"
+    from: "Elaine",
+    text: [
+      "Elaine: Leaving at six. Don't be late.",
+      "",
+      "ME: Six in the morning?",
+      "",
+      "Elaine: I'll bring coffee.",
+      "",
+      "ME: The big one.",
+      "",
+      "Elaine: Already ordered."
+    ].join("\n")
   },
+
   {
-    src: "assets/bird.jpg"
+    from: "Elaine",
+    text: [
+      "ME: Your finger is in the photo.",
+      "",
+      "Elaine: That's how you know I took it.",
+      "",
+      "ME: We finally get everyone in one picture.",
+      "",
+      "Elaine: Including me. Technically.",
+      "",
+      "ME: Fine. I'm keeping it."
+    ].join("\n")
   },
+
   {
-    src: "assets/lake.jpg"
+    from: "Mandy",
+    text: [
+      "Mandy: First snow here.",
+      "",
+      "ME: You finally got your winter.",
+      "",
+      "Mandy: Took me ten minutes to find my gloves.",
+      "",
+      "ME: Where were they?",
+      "",
+      "Mandy: Still in the suitcase.",
+      "",
+      "ME: You moved two months ago.",
+      "",
+      "Mandy: I'm settling in slowly."
+    ].join("\n")
   },
+
   {
-    src: "assets/snow.jpg"
+    from: "Mandy",
+    text: [
+      "ME: Are you awake?",
+      "",
+      "Mandy: It's lunchtime here.",
+      "",
+      "ME: Right. I keep forgetting.",
+      "",
+      "Mandy: Can't sleep?",
+      "",
+      "ME: Not really.",
+      "",
+      "Mandy: Want to call? I'm making a sandwich.",
+      "",
+      "ME: You don't have to talk.",
+      "",
+      "Mandy: Good. My mouth is full."
+    ].join("\n")
   },
+
   {
-    src: "assets/roadtrip.jpg"
+    from: "Mandy",
+    text: [
+      "ME: Found your book.",
+      "",
+      "Mandy: Keep it until I visit.",
+      "",
+      "ME: There's a train ticket inside.",
+      "",
+      "Mandy: Don't throw that out.",
+      "",
+      "ME: Bookmark?",
+      "",
+      "Mandy: Yeah. From when we missed our stop.",
+      "",
+      "ME: You said you knew where we were.",
+      "",
+      "Mandy: I was trying to sound calm."
+    ].join("\n")
   },
+
   {
-    src: "assets/daisy.jpg"
+    from: "DAD",
+    text: [
+      "DAD: The internet is broken.",
+      "",
+      "ME: Did you restart the router?",
+      "",
+      "DAD: Which box is that?",
+      "",
+      "ME: The one with the blinking lights.",
+      "",
+      "DAD: Your mother fixed it.",
+      "",
+      "ME: What did she do?",
+      "",
+      "DAD: Plugged it in.",
+      "",
+      "DAD: Are you busy?",
+      "",
+      "ME: I can call."
+    ].join("\n")
   },
+
   {
-    src: "assets/beach.jpg"
+    from: "DAD",
+    text: [
+      "DAD: Found your old bike in the garage.",
+      "",
+      "ME: Does it still work?",
+      "",
+      "DAD: Tires need air.",
+      "",
+      "ME: I'll look at it next time.",
+      "",
+      "DAD: Already done.",
+      "",
+      "ME: Thanks. We could go out on Sunday.",
+      "",
+      "DAD: I'll check mine."
+    ].join("\n")
   },
+
   {
-    src: "assets/cloud.jpg"
+    from: "SAM",
+    text: [
+      "SAM: Your plant has a new leaf.",
+      "",
+      "ME: The little one by the window?",
+      "",
+      "SAM: Yes. Do I turn the pot?",
+      "",
+      "ME: A little. It keeps leaning toward the light.",
+      "",
+      "SAM: Done.",
+      "",
+      "ME: Thank you. Back on Tuesday.",
+      "",
+      "SAM: No rush. It's good company."
+    ].join("\n")
   },
+
   {
-    src: "assets/city.jpg"
+    from: "SAM",
+    text: [
+      "ME: Left some bread at your door.",
+      "",
+      "SAM: Did you bake it?",
+      "",
+      "ME: Yes. The bottom is a little burnt.",
+      "",
+      "SAM: I ate that part already.",
+      "",
+      "ME: And?",
+      "",
+      "SAM: Do you have any more?"
+    ].join("\n")
   },
-    {
-    src: "assets/finger.jpg"
+
+  {
+    from: "July",
+    text: [
+      "July: Presentation in ten minutes.",
+      "",
+      "ME: You've got this.",
+      "",
+      "July: My hands are shaking.",
+      "",
+      "ME: Put the phone down. Get some water.",
+      "",
+      "July: Okay.",
+      "",
+      "July: Done.",
+      "",
+      "ME: The water or the presentation?",
+      "",
+      "July: Both. I think it went okay.",
+      "",
+      "ME: Tell me everything.",
+      "",
+      "July: First I need food."
+    ].join("\n")
+  },
+
+  {
+    from: "July",
+    text: [
+      "July: Free Saturday?",
+      "",
+      "ME: After two.",
+      "",
+      "July: Can you help me move a table?",
+      "",
+      "ME: How many stairs?",
+      "",
+      "July: Three floors.",
+      "",
+      "ME: July.",
+      "",
+      "July: There will be dumplings.",
+      "",
+      "ME: See you at two."
+    ].join("\n")
   }
 ];
 
-  const NOTES = [
-    { title: "NOTE 1", text: "DON'T FORGET TO LOOK UP TONIGHT." },
-  ];
+// ================= 联系人 =================
 
-  // 拨某个号码以后显示的内容（号码里只看数字）。没写的号码都是 NO ANSWER。
-  const CALLS = {
-    "000": ["...HELLO?", "I CAN HEAR YOU.", "DON'T HANG UP."],
-  };
+const CONTACTS = [
+  {
+    name: "MOM",
+    number: "555 0101",
+    type: "MOBILE",
+    note: "Emergency contact"
+  },
+  {
+    name: "DAD",
+    number: "555 0105",
+    type: "MOBILE",
+    note: "Check texts less often. Better to call."
+  },
+  {
+    name: "HOME",
+    number: "555 0102",
+    type: "LANDLINE",
+    note: ""
+  },
+  {
+    name: "ELAINE",
+    number: "555 0103",
+    type: "MOBILE",
+    note: "Birthday: Oct 25"
+  },
+  {
+    name: "MANDY",
+    number: "555 0104",
+    type: "MOBILE",
+    note: "Check the time difference before calling."
+  },
+  {
+    name: "SAM",
+    number: "555 0106",
+    type: "MOBILE",
+    note: "Next door. Has the spare key."
+  },
+  {
+    name: "JULY",
+    number: "555 0107",
+    type: "MOBILE",
+    note: "Birthday: Jan 5"
+  }
+];
+
+// ================= 通话记录 =================
+
+const CALL_LOG = [
+  {
+    name: "MOM",
+    number: "555 0101",
+    note: [
+      "MISSED",
+      "AUG 01 20:42",
+      "",
+      "SAVED MESSAGE"
+    ].join("\n")
+  },
+
+  {
+    name: "ELAINE",
+    number: "555 0103",
+    note: [
+      "RECEIVED",
+      "AUG 01 18:16",
+      "",
+      "DURATION",
+      "42 MIN 16 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "JULY",
+    number: "555 0107",
+    note: [
+      "RECEIVED",
+      "AUG 01 12:08",
+      "",
+      "DURATION",
+      "08 MIN 34 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "DAD",
+    number: "555 0105",
+    note: [
+      "DIALED",
+      "JUL 31 19:30",
+      "",
+      "DURATION",
+      "26 MIN 05 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "SAM",
+    number: "555 0106",
+    note: [
+      "RECEIVED",
+      "JUL 31 17:52",
+      "",
+      "DURATION",
+      "00 MIN 48 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "MOM",
+    number: "555 0101",
+    note: [
+      "RECEIVED",
+      "JUL 30 18:17",
+      "",
+      "DURATION",
+      "48 MIN 12 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "MANDY",
+    number: "555 0104",
+    note: [
+      "DIALED",
+      "JUL 30 02:14",
+      "",
+      "DURATION",
+      "1 HR 02 MIN"
+    ].join("\n")
+  },
+
+  {
+    name: "HOME",
+    number: "555 0102",
+    note: [
+      "DIALED",
+      "JUL 29 18:06",
+      "",
+      "DURATION",
+      "03 MIN 08 SEC"
+    ].join("\n")
+  },
+
+  {
+    name: "ELAINE",
+    number: "555 0103",
+    note: [
+      "MISSED",
+      "JUL 29 17:41",
+      "",
+      "SAVED MESSAGE"
+    ].join("\n")
+  },
+
+  {
+    name: "ELAINE",
+    number: "555 0103",
+    note: [
+      "DIALED",
+      "JUL 29 17:43",
+      "",
+      "DURATION",
+      "00 MIN 12 SEC"
+    ].join("\n")
+  }
+];
+
+// ================= 照片 =================
+// 保留你原来的全部图片路径，只增加简短标题。
+
+const PICTURES = [
+  { src: "assets/mount.jpg",    name: "WE MADE IT" },
+  { src: "assets/cat.jpg",      name: "STILL ASLEEP" },
+  { src: "assets/run.jpg",      name: "WAIT FOR ME" },
+  { src: "assets/pizza.jpg",    name: "SAME PLACE" },
+  { src: "assets/bird.jpg",     name: "LOOK AT THIS" },
+  { src: "assets/lake.jpg",     name: "OUR WALK" },
+  { src: "assets/snow.jpg",     name: "FROM Mandy" },
+  { src: "assets/roadtrip.jpg", name: "SIX AM" },
+  { src: "assets/daisy.jpg",    name: "FOR MOM" },
+  { src: "assets/beach.jpg",    name: "NEXT SUMMER?" },
+  { src: "assets/cloud.jpg",    name: "FROM Elaine" },
+  { src: "assets/city.jpg",     name: "ON MY WAY" },
+  { src: "assets/finger.jpg",   name: "KEEP THIS ONE" }
+];
+
+// ================= 备忘录 =================
+
+const NOTES = [
+  {
+    title: "PASSWORDS",
+    text: [
+      "photo site",
+      "smallhours",
+      "bluecup27!",
+      "",
+      "or Bluecup27!",
+      "",
+      "library PIN",
+      "0418"
+    ].join("\n")
+  },
+
+  {
+    title: "WIFI",
+    text: [
+      "wifi",
+      "windowseat",
+      "",
+      "Mom's wifi",
+      "on the bottom of the router",
+      "",
+      "photo somewhere in camera roll"
+    ].join("\n")
+  },
+
+  {
+    title: "GET",
+    text: [
+      "dish soap",
+      "rice",
+      "cat food",
+      "light bulb - small one",
+      "tomatoes"
+    ].join("\n")
+  },
+
+  {
+    title: "SUNDAY",
+    text: [
+      "containers x4",
+      "Dad's book",
+      "",
+      "bus 10:40",
+      "or 11:15"
+    ].join("\n")
+  },
+
+  {
+    title: "BIRTHDAYS",
+    text: [
+      "Mom - May 12",
+      "gardening scissors?",
+      "",
+      "July - Jan 5",
+      "Elaine - Oct 25"
+    ].join("\n")
+  },
+
+  {
+    title: "ELAINE",
+    text: [
+      "no mushrooms",
+      "extra cheese",
+      "",
+      "train tickets",
+      "owe her 24"
+    ].join("\n")
+  },
+
+  {
+    title: "DRAFT",
+    text: [
+      "Hey, sorry I've been quiet.",
+      "",
+      "Nothing happened. I kept thinking I'd reply when I had more to say.",
+      "",
+      "Then it felt weird that I'd waited so long."
+    ].join("\n")
+  },
+
+  {
+    title: "JUL 18",
+    text: [
+      "Went out for milk and ended up by the water.",
+      "",
+      "Sat there for a while. It was cooler than the apartment.",
+      "",
+      "Milk tomorrow."
+    ].join("\n")
+  },
+
+  {
+    title: "JUL 22",
+    text: [
+      "Dinner at home.",
+      "",
+      "Dad was looking for a photo of his old car. Found a whole box under the bed.",
+      "",
+      "Brought a few back with me."
+    ].join("\n")
+  },
+
+{
+  title: "UNTITLED",
+  text: [
+    "the light across the street",
+    "stays on after mine",
+    "",
+    "someone else is still awake",
+    "hanging something on the line",
+    "",
+    "line / time / mine",
+    "",
+    "too many rhymes",
+    "",
+    "maybe no second verse"
+  ].join("\n")
+},
+
+
+  {
+    title: "JUL 28",
+    text: [
+      "Talked to Mandy for an hour.",
+      "",
+      "She showed me the apartment but the connection kept freezing.",
+      "",
+      "Her kitchen is yellow."
+    ].join("\n")
+  },
+
+  {
+    title: "BREAD",
+    text: [
+      "200 degrees",
+      "check at 25 min",
+      "",
+      "last time: 35 was too long",
+      "",
+      "Sam wants half"
+    ].join("\n")
+  },
+
+  {
+    title: "THE SONG",
+    text: [
+      "song in the shop",
+      "",
+      "something about a window",
+      "woman singing",
+      "slow drums",
+      "",
+      "Tuesday around 4"
+    ].join("\n")
+  },
+
+  {
+    title: "SOUP",
+    text: [
+      "Mom's soup",
+      "",
+      "tomatoes",
+      "2 eggs",
+      "spring onion",
+      "",
+      "She puts the tomatoes in first.",
+      "",
+      "Forgot to ask about the water."
+    ].join("\n")
+  },
+
+  {
+    title: "PHOTO SITE",
+    text: [
+      "subscription ends Aug 15",
+      "",
+      "old albums",
+      "shared folder",
+      "",
+      "camping video might be on Elaine's account"
+    ].join("\n")
+  },
+
+  {
+    title: "AUG 01",
+    text: [
+      "Nothing much today.",
+      "",
+      "Work. Groceries. Long call with Elaine.",
+      "",
+      "She was waiting for her laundry. I was making rice."
+    ].join("\n")
+  }
+];
+
+// ================= 拨号结果 =================
+// 显示保存的旧留言文字，不代表有人实时接听。
+// 没写在这里的号码继续显示 NO ANSWER。
+
+const CALLS = {
+  "5550101": [
+    "SAVED MESSAGE",
+    "",
+    "Got home?",
+    "Call me when",
+    "you can."
+  ],
+
+  "5550103": [
+    "SAVED MESSAGE",
+    "",
+    "Hey, it's me.",
+    "Nothing urgent.",
+    "Call me back."
+  ]
+};
 
   /* =====================================================
      三、手机里的应用（菜单里的 9 个图标）
      ===================================================== */
   const APPS = [
-    { id: "msg",  label: "MSG",  title: "MESSAGES", type: "list",
-      items: () => MESSAGES.map((m) => ({ label: m.from, text: m.text })) },
-    { id: "name", label: "NAME", title: "CONTACTS", type: "list",
-      items: () => CONTACTS.map((c) => ({ label: c.name, number: c.number, text: c.name + "\n" + c.number })) },
-    { id: "log",  label: "LOG",  title: "CALLS", type: "list",
-      items: () => CALL_LOG.map((c) => ({ label: c.name, number: c.number, text: c.name + "\n" + c.number + "\n" + c.note })) },
+    {
+  id: "msg",
+  label: "MSG",
+  title: "MESSAGES",
+  type: "list",
+
+  items: () => {
+    const conversations = new Map();
+
+    for (const message of MESSAGES) {
+      // 同时兼容 MOM 和之前的 MOM / HOME 写法。
+      const sender = message.from.split("/")[0].trim();
+
+      if (!conversations.has(sender)) {
+        conversations.set(sender, []);
+      }
+
+      conversations.get(sender).push(message.text);
+    }
+
+    return Array.from(
+      conversations,
+      ([sender, records]) => ({
+        label: sender,
+        text: records.join("\n\n-------------\n\n")
+      })
+    );
+  }
+},
+    {
+  id: "name",
+  label: "NAME",
+  title: "CONTACTS",
+  type: "list",
+
+  items: () => CONTACTS.map(contact => ({
+    label: contact.name,
+    number: contact.number,
+
+    text: [
+      contact.type,
+      contact.number,
+
+      ...(contact.note
+        ? ["", "NOTE", contact.note]
+        : [])
+    ].join("\n")
+  }))
+},
+    {
+  id: "log",
+  label: "LOG",
+  title: "CALLS",
+  type: "list",
+
+  items: () => CALL_LOG.map(call => ({
+    label: call.name,
+    number: call.number,
+    text: [
+      call.number,
+      "",
+      call.note
+    ].join("\n")
+  }))
+},
     { id: "note", label: "NOTE", title: "NOTES", type: "list",
       items: () => NOTES.map((n) => ({ label: n.title, text: n.text })) },
     {
@@ -122,8 +988,8 @@ const PICTURES = [
   /* =====================================================
      四、屏幕和按键逻辑
      ===================================================== */
-  const COLS = 13;                          // 一行 13 个字
-  const VISIBLE = 9;                        // 列表一屏能显示 9 行
+  const COLS = 18;                          // 一行 13 个字
+  let VISIBLE = 9;                       // 列表一屏能显示 9 行
 
   const viewEl = document.getElementById("view");
   const softL = document.getElementById("soft-l");
@@ -217,6 +1083,62 @@ function openApp(app) {
   }
 
   // ---------- 每个画面：怎么画 + 按键怎么响应 ----------
+
+// 手机主人自己的头像
+PHONE_AVATARS.ME = makePixelAvatar([
+  "................",
+  "................",
+  "......2222......",
+  ".....222222.....",
+  ".....233332.....",
+  ".....233332.....",
+  "......3333......",
+  ".......33.......",
+  ".....222222.....",
+  "....22222222....",
+  "...2222222222...",
+  "...2222222222...",
+  "...2222222222...",
+  "................",
+  "................",
+  "................"
+]);
+
+// 把正文中的发言人标签转换成头像信息
+function buildPhoneChatRows(rawText, contact) {
+  const rows = [];
+  let speaker = contact.split("/")[0].trim();
+
+  for (const rawLine of rawText.split("\n")) {
+    const line = rawLine.trim();
+
+    if (!line || /^-+$/.test(line)) {
+      if (rows.length && !rows[rows.length - 1].gap) {
+        rows.push({ gap: true });
+      }
+      continue;
+    }
+
+    const match = line.match(/^([^:]+):\s*(.*)$/);
+
+    if (match) {
+      speaker = match[1].trim().toUpperCase();
+    }
+
+    const body = match ? match[2] : line;
+
+    wrap(body, COLS - 2).forEach((text, i) => {
+      rows.push({
+        text,
+        speaker,
+        first: i === 0
+      });
+    });
+  }
+
+  return rows;
+}
+
   const SCREENS = {
 gallery: {
   view(s) {
@@ -342,7 +1264,17 @@ gallery: {
         } else if (k === "ok" || k === "soft-l") {
           if (!it) return;
           if (it.toggle) { it.toggle(); s.items = s.app.items(); }
-          else return go({ name: "text", title: it.label, lines: wrap(it.text), top: 0 });
+          else return go({
+  name: "text",
+  title: it.label,
+
+  lines: s.app.id === "msg"
+    ? buildPhoneChatRows(it.text, it.label)
+    : wrap(it.text),
+
+  top: 0,
+  isChat: s.app.id === "msg"
+});
         } else if (k === "call") {
           if (it && it.number) return startCall(it.number, it.label);
           return;
@@ -355,9 +1287,98 @@ gallery: {
 
     text: {
       view(s) {
-        const rows = s.lines.slice(s.top, s.top + VISIBLE).map((l) => `<div class="row">${esc(l)}</div>`).join("");
-        return { html: `<div class="title"><span>${esc(s.title.slice(0, COLS))}</span></div>${rows}`, soft: ["", "BACK"] };
-      },
+  const visible = s.lines.slice(
+    s.top,
+    s.top + VISIBLE
+  );
+
+  let rows;
+
+  if (s.isChat) {
+    rows = visible.map((line, i) => {
+  if (line.gap) return '<div class="row"></div>';
+
+  const isMe = line.speaker.trim().toUpperCase() === "ME";
+  const source = PHONE_AVATARS[line.speaker];
+
+  const start = line.first || i === 0;
+  const next = visible[i + 1];
+
+  const end =
+    !next ||
+    next.gap ||
+    next.first ||
+    next.speaker !== line.speaker;
+
+  const avatar = source && start
+    ? `<img
+         class="message-avatar"
+         src="${esc(source)}"
+         alt="${esc(line.speaker)}"
+       >`
+    : '<span class="message-avatar-space"></span>';
+
+// 找到这条完整消息的起止位置
+let messageStart = s.top + i;
+
+while (
+  messageStart > 0 &&
+  !s.lines[messageStart].first &&
+  !s.lines[messageStart - 1].gap
+) {
+  messageStart--;
+}
+
+let messageEnd = messageStart + 1;
+
+while (
+  messageEnd < s.lines.length &&
+  !s.lines[messageEnd].gap &&
+  !s.lines[messageEnd].first
+) {
+  messageEnd++;
+}
+
+// 用这条消息最长一行的长度计算气泡宽度
+const bubbleChars = Math.max(
+  1,
+  ...s.lines
+    .slice(messageStart, messageEnd)
+    .map(row => [...(row.text || "")].length)
+);
+
+  const classes = [
+    "message-line",
+    isMe ? "is-me" : "",
+    start ? "bubble-start" : "",
+    end ? "bubble-end" : ""
+  ].filter(Boolean).join(" ");
+
+  return `
+    <div class="${classes}">
+      ${avatar}
+      <span class="message-line-text" style="--bubble-chars: ${bubbleChars}">
+        <span class="message-bubble-text">${esc(line.text)}</span>
+      </span>
+    </div>
+  `;
+}).join("");
+  } else {
+    rows = visible.map(line =>
+      `<div class="row">${esc(line)}</div>`
+    ).join("");
+  }
+
+  return {
+    html: `
+      <div class="title">
+        <span>${esc(s.title.slice(0, COLS))}</span>
+      </div>
+      ${rows}
+    `,
+    soft: ["", "BACK"]
+  };
+},
       key(s, k) {
         const max = Math.max(0, s.lines.length - VISIBLE);
         if (k === "up") s.top = Math.max(0, s.top - 1);
@@ -511,18 +1532,99 @@ gray = Math.round(gray / step) * step;
   }
 }
 
-  function draw() {
-    const s = current();
-    const v = SCREENS[s.name].view(s);
-    viewEl.className = "view s-" + s.name;
+function draw() {
+  const s = current();
+
+  // 每次进入一段聊天，第一次显示时定位到底部
+  const openAtBottom =
+    s.name === "text" &&
+    s.isChat &&
+    !s.chatOpened;
+
+  viewEl.className = "view s-" + s.name;
+
+  let v = SCREENS[s.name].view(s);
+  viewEl.innerHTML = v.html;
+
+  if (s.name === "text") {
+    const title = viewEl.querySelector(".title");
+    const row =
+      viewEl.querySelector(".message-line") ||
+      viewEl.querySelector(".row");
+
+    const titleHeight = title
+      ? title.getBoundingClientRect().height
+      : 0;
+
+    const rowHeight = row
+      ? row.getBoundingClientRect().height
+      : 0;
+
+    if (rowHeight > 0) {
+      VISIBLE = Math.max(
+        1,
+        Math.floor(
+          (viewEl.clientHeight - titleHeight) / rowHeight
+        )
+      );
+    }
+
+    const maxTop = Math.max(0, s.lines.length - VISIBLE);
+
+    if (openAtBottom) {
+      s.top = maxTop;
+      s.chatOpened = true;
+    } else {
+      s.top = Math.max(0, Math.min(s.top, maxTop));
+    }
+
+    v = SCREENS[s.name].view(s);
     viewEl.innerHTML = v.html;
-    if (s.name === "gallery") {
-  applyPhotoFilter();
-}
-    softL.textContent = v.soft[0];
-    softR.textContent = v.soft[1];
+
+    // 只有内容超过一屏时才显示滚动条
+    if (s.isChat && maxTop > 0) {
+      const trackHeight = Math.max(
+        0,
+        viewEl.clientHeight - titleHeight
+      );
+
+      const thumbHeight = Math.min(
+        trackHeight,
+        Math.max(6, trackHeight * VISIBLE / s.lines.length)
+      );
+
+      const thumbTop =
+        (trackHeight - thumbHeight) * s.top / maxTop;
+
+      const bar = document.createElement("div");
+      bar.className = "chat-scrollbar";
+      bar.setAttribute("aria-hidden", "true");
+      bar.style.top = `${titleHeight}px`;
+
+      const thumb = document.createElement("div");
+      thumb.className = "chat-scrollbar-thumb";
+      thumb.style.height = `${thumbHeight}px`;
+      thumb.style.top = `${thumbTop}px`;
+
+      bar.appendChild(thumb);
+      viewEl.appendChild(bar);
+    }
+  } else {
+    VISIBLE = 9;
+    v = SCREENS[s.name].view(s);
+    viewEl.innerHTML = v.html;
   }
 
+  if (s.name === "gallery") {
+    applyPhotoFilter();
+  }
+
+  softL.textContent = v.soft[0];
+  softR.textContent = v.soft[1];
+}
+
+// 浏览器尺寸变化时也自动重新计算
+window.addEventListener("resize", draw);
   // ---------- 按键声音 ----------
   let audio;
   function beep(k) {
