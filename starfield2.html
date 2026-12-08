@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Starfield</title>
+  <link rel="stylesheet" href="starfield.css">
+  <script src="starfield2.js" defer></script>
+
+
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+
+
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <iframe
+    id="window-frame"
+    src="window.html"
+    title="Floating window"
+  ></iframe>
+  <div id="dialogue-layer" class="dialogue-layer">
+  <section
+    id="dialogue-box"
+    class="dialogue-box"
+    role="dialog"
+    aria-live="polite"
+    tabindex="0"
+  >
+    <div class="dialogue-speaker">ስ ፒ ል</div>
+
+    <p id="dialogue-text" class="dialogue-text"></p>
+
+    <div class="dialogue-continue">
+      <span>CLICK / ENTER</span>
+      <span class="dialogue-arrow"></span>
+    </div>
+  </section>
+</div>
+  <div id="telescope-view"></div>
+<script type="module" src="main2.js"></script>
+</body> 
+</html>
