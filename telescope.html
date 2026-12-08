@@ -972,6 +972,33 @@
   }
 </style>
 
+#ti-report .ti-sheet {
+  color: #111;
+  background: #e2e2e2;
+}
+
+#ti-report label,
+#ti-report label:has(input:checked) {
+  color: #111;
+}
+
+#ti-report label:has(input:checked) {
+  background: #ccc;
+}
+
+#ti-report dt,
+#ti-report .ti-note {
+  color: #555;
+}
+
+#ti-report #ti-stamp {
+  color: #333;
+  border-color: #333;
+  box-shadow:
+    inset 0 0 0 2px #e2e2e2,
+    inset 0 0 0 4px #333;
+}
+
 <!-- 完成观察后才出现 -->
 <button id="ti-finish" type="button" hidden>
   FINISH INSPECTION
