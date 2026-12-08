@@ -784,23 +784,219 @@
   }
 </style>
 
+<style>
+  /* 复用 window.css 的窗口边框 */
+  #ti-report {
+    --u: 1px;
+
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    transform: none;
+
+    width: min(660px, calc(100vw - 32px));
+    height: fit-content;
+
+    min-width: 0;
+    min-height: 0;
+    max-height: 86vh;
+    max-height: 86svh;
+
+    padding: 1px;
+    border: 0;
+    border-radius: 0;
+
+    background: var(--face);
+    box-shadow: var(--frame);
+
+    flex-direction: column;
+    overflow: hidden;
+    resize: none;
+
+    font-family: var(--font);
+    font-size: 11px;
+    line-height: 1.9;
+  }
+
+  /* 保留 dialog 原本的打开、关闭行为 */
+  #ti-report:not([open]) {
+    display: none;
+  }
+
+  #ti-report[open] {
+    display: flex;
+  }
+
+  /* 与原来窗口相同的标题栏高度 */
+  #ti-report .ti-bar {
+    flex: none;
+    gap: 0;
+
+    height: 18px;
+    min-height: 18px;
+    padding: 2px 2px 2px 3px;
+
+    background: #808080;
+    color: #c0c0c0;
+
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  #ti-report .ti-bar .win-icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 3px;
+  }
+
+  #ti-report .ti-bar .win-name {
+    text-shadow: none;
+  }
+
+  /* 复用原来的像素关闭图标 */
+  #ti-report #ti-close {
+    width: 16px;
+    height: 14px;
+
+    min-width: 0;
+    padding: 0;
+    border: 0;
+
+    color: #000;
+    background: var(--face);
+    box-shadow: var(--raised);
+
+    font-size: 0;
+    line-height: 1;
+  }
+
+  #ti-report #ti-close:active:not(:disabled) {
+    box-shadow: var(--pressed);
+  }
+
+  /* 黑色内容区与原窗口一致 */
+  #ti-report .ti-sheet {
+    flex: 1;
+    min-height: 0;
+
+    margin: 2px;
+    padding: 20px;
+
+    border: 0;
+    border-radius: 0;
+
+    color: #fff;
+    background: #000;
+    box-shadow: var(--sunken);
+
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #aaa #222;
+  }
+
+  #ti-report h2 {
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  #ti-report dt,
+  #ti-report .ti-note {
+    color: #aaa;
+  }
+
+  #ti-report label {
+    color: #fff;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  #ti-report label:has(input:checked) {
+    color: #fff;
+    background: #292929;
+    border-color: #808080;
+  }
+
+  #ti-report input[type="radio"] {
+    border-color: #aaa;
+    background: #000;
+  }
+
+  #ti-report input[type="radio"]:checked {
+    background: #fff;
+    box-shadow: inset 0 0 0 2px #000;
+  }
+
+  /* 操作按钮沿用相同的凸起边框 */
+  #ti-report .ti-actions button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0;
+
+    color: #000;
+    background: var(--face);
+    box-shadow: var(--raised);
+  }
+
+  #ti-report .ti-actions button:active:not(:disabled) {
+    box-shadow: var(--pressed);
+  }
+
+  #ti-report .ti-answer {
+    border-top-color: #555;
+  }
+
+  /* 黑底上的白色像素印章 */
+  #ti-report #ti-stamp {
+    color: #fff;
+    border-color: #fff;
+
+    box-shadow:
+      inset 0 0 0 2px #000,
+      inset 0 0 0 4px #fff;
+  }
+
+  #ti-report :focus-visible {
+    outline: 1px solid #fff;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 480px) {
+    #ti-report {
+      font-size: 10px;
+    }
+
+    #ti-report .ti-sheet {
+      margin: 2px;
+      padding: 14px;
+    }
+  }
+</style>
+
 <!-- 完成观察后才出现 -->
 <button id="ti-finish" type="button" hidden>
   FINISH INSPECTION
 </button>
 
 <!-- 报告窗口 -->
-<dialog id="ti-report" aria-labelledby="ti-title">
-  <header class="ti-bar">
-    <span>LOST &amp; FOUND / REPORT</span>
+<dialog
+  id="ti-report"
+  class="win"
+  aria-labelledby="ti-title"
+>
+<header class="ti-bar win-title">
+  <span class="win-icon"></span>
 
+  <span class="win-name">INSPECTION REPORT</span>
+
+  <span class="win-btns">
     <button
       id="ti-close"
-      class="ti-close"
+      class="win-btn close"
       type="button"
       aria-label="Close report"
-    >×</button>
-  </header>
+    ></button>
+  </span>
+</header>
 
   <div class="ti-sheet">
     <h2 id="ti-title">
