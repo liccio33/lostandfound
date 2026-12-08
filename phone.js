@@ -1632,6 +1632,25 @@ const soft = hints[s.name] || v.soft;
 
 softL.textContent = soft[0];
 softR.textContent = soft[1];
+
+// 记录玩家真正打开过哪些内容
+const inspectionParent = stack[stack.length - 2];
+
+let inspectionSection = null;
+
+if (s.name === "gallery") {
+  inspectionSection = "photos";
+} else if (s.name === "text" && s.isChat) {
+  inspectionSection = "messages";
+} else if (
+  s.name === "text" &&
+  inspectionParent?.app?.id === "note"
+) {
+  inspectionSection = "notes";
+}
+
+window.PhoneInspection?.visit(inspectionSection);
+
 }
 
 // 浏览器尺寸变化时也自动重新计算

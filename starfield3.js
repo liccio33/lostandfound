@@ -292,12 +292,14 @@ requestAnimationFrame(frame);
 
 
 const INTRO_DIALOGUE = [
-  "I kept trying to find the owner of that phone.",
-  "There were so many names in it.",
-  "I wasn't sure where to begin.",
-  "Thank you for keeping them together.",
+  "Oh—you finished this one too.",
+  "Thank you. I'll keep the report with the phone.",
   "There's one more object for you.",
-  "This one makes a sound."
+  "This one just came in.",
+  "It looks like a music box.",
+  "There's a little key on the side.",
+  "I haven't wound it yet.",
+  "Do you want to hear it first?"
 ];
 
 const dialogueLayer =

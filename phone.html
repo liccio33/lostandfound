@@ -73,5 +73,474 @@
 <script src="keypad.js"></script>
 <script src="phone.js"></script>
 <script src="starfield.js"></script>
+<!-- 完成检查后出现 -->
+ <!-- 检查进度 -->
+<div id="pr-progress" role="group" aria-label="Inspection progress">
+  <div class="pr-progress-item">
+    <span
+      class="pr-light"
+      data-section="messages"
+      role="img"
+      aria-label="Messages: not viewed"
+    ></span>
+    <span>MSG</span>
+  </div>
+
+  <div class="pr-progress-item">
+    <span
+      class="pr-light"
+      data-section="photos"
+      role="img"
+      aria-label="Photos: not viewed"
+    ></span>
+    <span>PICS</span>
+  </div>
+
+  <div class="pr-progress-item">
+    <span
+      class="pr-light"
+      data-section="notes"
+      role="img"
+      aria-label="Notes: not viewed"
+    ></span>
+    <span>NOTE</span>
+  </div>
+</div>
+<button id="pr-finish" type="button" hidden>
+  FINISH INSPECTION
+</button>
+
+<!-- 手机报告窗口 -->
+<dialog
+  id="pr-report"
+  class="win"
+  aria-labelledby="pr-title"
+>
+  <header class="win-title pr-bar">
+    <span class="win-icon"></span>
+    <span class="win-name">INSPECTION REPORT</span>
+
+    <span class="win-btns">
+      <button
+        id="pr-close"
+        class="win-btn close"
+        type="button"
+        aria-label="Close report"
+      ></button>
+    </span>
+  </header>
+
+  <div class="pr-sheet">
+    <h2 id="pr-title">
+      OBJECT INSPECTION REPORT — 002
+    </h2>
+
+    <dl>
+      <dt>Object</dt>
+      <dd>Mobile phone</dd>
+
+      <dt>Origin</dt>
+      <dd>Earth</dd>
+
+      <dt>Records recovered</dt>
+      <dd>Messages / Photos / Notes</dd>
+    </dl>
+
+    <form id="pr-form">
+      <fieldset>
+        <legend>What was this object used for?</legend>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-purpose"
+            value="observe"
+          >
+          Observing distant objects
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-purpose"
+            value="contact"
+          >
+          Speaking and sending messages across distances
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-purpose"
+            value="navigate"
+          >
+          Navigating between planets
+        </label>
+      </fieldset>
+
+      <p
+        id="pr-feedback"
+        class="pr-note"
+        role="status"
+      ></p>
+
+      <fieldset id="pr-question-two" hidden>
+        <legend>
+          What might these records have meant to their owner?
+        </legend>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-meaning"
+            value="remembered"
+          >
+          They knew someone was thinking of them.
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-meaning"
+            value="ordinary"
+          >
+          They could share small parts of an ordinary day.
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="phone-meaning"
+            value="distance"
+          >
+          They could stay close to people who were far away.
+        </label>
+
+        <p class="pr-note">
+          This part is your interpretation.
+        </p>
+      </fieldset>
+
+      <div class="pr-actions">
+        <button id="pr-review" type="submit" disabled>
+          REVIEW REPORT
+        </button>
+      </div>
+    </form>
+
+    <section id="pr-preview" hidden>
+      <div class="pr-answer">
+        <p>Recorded use</p>
+        <p>Speaking and sending messages across distances.</p>
+      </div>
+
+      <div class="pr-answer">
+        <p>Archivist's interpretation</p>
+        <p id="pr-interpretation"></p>
+      </div>
+
+      <div id="pr-stamp" role="status" hidden>
+        INSPECTED · ARCHIVED
+      </div>
+
+      <p
+        id="pr-status"
+        class="pr-note"
+        role="status"
+      ></p>
+
+      <div class="pr-actions">
+        <button id="pr-edit" type="button">
+          EDIT
+        </button>
+
+        <button id="pr-file" type="button">
+          FILE REPORT
+        </button>
+
+        <button id="pr-return" type="button" hidden>
+          RETURN TO ARCHIVE
+        </button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // 归档后进入的下一幕
+  const RETURN_URL = "./starfield3.html";
+
+  // 打开过这些内容后，完成检查
+  const REQUIRED = ["messages", "photos", "notes"];
+
+  const PROGRESS_KEY = "lf:phone:observed";
+  const REPORT_KEY = "lf:phone:report:002";
+
+  const meanings = {
+    remembered:
+      "They knew someone was thinking of them.",
+
+    ordinary:
+      "They could share small parts of an ordinary day.",
+
+    distance:
+      "They could stay close to people who were far away."
+  };
+
+  function read(key, fallback) {
+    try {
+      return JSON.parse(sessionStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  const progress = read(PROGRESS_KEY, []);
+
+  const seen = new Set(
+    Array.isArray(progress)
+      ? progress.filter(id => REQUIRED.includes(id))
+      : []
+  );
+
+  let archived = read(REPORT_KEY, null);
+
+  if (
+    !archived ||
+    archived.status !== "archived" ||
+    !meanings[archived.meaning]
+  ) {
+    archived = null;
+  }
+
+  if (archived) {
+    REQUIRED.forEach(id => seen.add(id));
+  }
+
+  let announced = false;
+  let filing = false;
+
+  const $ = id => document.getElementById(id);
+
+  const dialog = $("pr-report");
+  const finish = $("pr-finish");
+  const form = $("pr-form");
+
+  const choice = name =>
+    form.querySelector(
+      `input[name="${name}"]:checked`
+    )?.value;
+
+  const complete = () =>
+    REQUIRED.every(id => seen.has(id));
+
+  function preview(meaning, filed = false) {
+    form.hidden = true;
+    $("pr-preview").hidden = false;
+
+    $("pr-interpretation").textContent = meanings[meaning];
+
+    $("pr-stamp").hidden = !filed;
+    $("pr-edit").hidden = filed;
+    $("pr-file").hidden = filed;
+    $("pr-return").hidden = !filed;
+  }
+
+  function openReport() {
+    if (!complete()) return;
+
+    if (archived) {
+      preview(archived.meaning, true);
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  function update() {
+  // 每次记录进度时，同步三个灯
+  document
+    .querySelectorAll("#pr-progress .pr-light")
+    .forEach(light => {
+      const section = light.dataset.section;
+      const done = seen.has(section);
+
+      light.classList.toggle("is-done", done);
+
+      light.setAttribute(
+        "aria-label",
+        `${section}: ${done ? "viewed" : "not viewed"}`
+      );
+    });
+
+  if (!complete()) return;
+
+  finish.hidden = false;
+
+  finish.textContent = archived
+    ? "VIEW REPORT"
+    : "FINISH INSPECTION";
+
+  if (!announced && !archived) {
+    announced = true;
+    openReport();
+  }
+}
+
+  // phone.js 调用这个接口记录查看进度
+  window.PhoneInspection = Object.freeze({
+    visit(section) {
+      if (
+        !REQUIRED.includes(section) ||
+        seen.has(section)
+      ) {
+        return;
+      }
+
+      seen.add(section);
+
+      try {
+        sessionStorage.setItem(
+          PROGRESS_KEY,
+          JSON.stringify([...seen])
+        );
+      } catch {}
+
+      update();
+    }
+  });
+
+  finish.addEventListener("click", openReport);
+
+  $("pr-close").addEventListener("click", () => {
+    if (!filing) dialog.close();
+  });
+
+  dialog.addEventListener("cancel", event => {
+    if (filing) event.preventDefault();
+  });
+
+  dialog.addEventListener("close", () => {
+    finish.focus();
+  });
+
+  // 在报告里按键时，不触发手机上的按键
+  dialog.addEventListener("keydown", event => {
+    event.stopPropagation();
+  });
+
+  // 第一题答对后，出现第二题
+  form.addEventListener("change", () => {
+    const correct =
+      choice("phone-purpose") === "contact";
+
+    $("pr-question-two").hidden = !correct;
+
+    $("pr-feedback").textContent = correct
+      ? ""
+      : "Look at the conversations saved on the phone. Try again.";
+
+    $("pr-review").disabled =
+      !correct || !meanings[choice("phone-meaning")];
+  });
+
+  // 第二题三个答案都可以进入预览
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (
+      choice("phone-purpose") !== "contact" ||
+      !meanings[choice("phone-meaning")]
+    ) {
+      return;
+    }
+
+    preview(choice("phone-meaning"));
+  });
+
+  $("pr-edit").addEventListener("click", () => {
+    $("pr-preview").hidden = true;
+    form.hidden = false;
+
+    form.querySelector(
+      'input[name="phone-purpose"]:checked'
+    )?.focus();
+  });
+
+  // 归档并盖章
+  $("pr-file").addEventListener("click", () => {
+    const meaning = choice("phone-meaning");
+
+    if (
+      filing ||
+      archived ||
+      !complete() ||
+      choice("phone-purpose") !== "contact" ||
+      !meanings[meaning]
+    ) {
+      return;
+    }
+
+    const report = {
+      id: "002",
+      object: "Mobile phone",
+      origin: "Earth",
+
+      records: [
+        "Messages",
+        "Photos",
+        "Notes"
+      ],
+
+      use: "Speaking and sending messages across distances",
+
+      meaning,
+      interpretation: meanings[meaning],
+
+      status: "archived",
+      filedAt: new Date().toISOString()
+    };
+
+    try {
+      sessionStorage.setItem(
+        REPORT_KEY,
+        JSON.stringify(report)
+      );
+    } catch {
+      $("pr-status").textContent =
+        "The report could not be saved. Please try again.";
+
+      return;
+    }
+
+    archived = report;
+    filing = true;
+
+    $("pr-close").disabled = true;
+
+    $("pr-status").textContent =
+      "Report filed. Returning to the archive...";
+
+    preview(meaning, true);
+
+    finish.textContent = "VIEW REPORT";
+
+    // 显示印章后进入下一幕
+    setTimeout(() => {
+      window.location.assign(RETURN_URL);
+    }, 1400);
+  });
+
+  $("pr-return").addEventListener("click", () => {
+    window.location.assign(RETURN_URL);
+  });
+
+  update();
+})();
+</script>
 </body>
 </html>
