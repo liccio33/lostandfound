@@ -113,8 +113,15 @@ loader.load(
     camera.lookAt(0, 0, 0);
 
     controls.target.set(0, 0, 0);
-    controls.minDistance = radius * 0.8;
-    controls.maxDistance = distance * 4;
+// 以模型初始显示的距离为基准
+const initialDistance =
+  camera.position.distanceTo(controls.target);
+
+// 放大上限：最靠近模型的距离
+controls.minDistance = initialDistance * 0.75;
+
+// 缩小上限：最远离模型的距离
+controls.maxDistance = initialDistance * 1.5;
     controls.update();
 
     console.log("望远镜模型加载成功");
