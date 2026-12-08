@@ -372,3 +372,18 @@
   min-width: 0;
   min-height: 0;
 }
+
+
+/* 没有启用 Alien 的场景，隐藏这个窗口 */
+#alien-window[hidden] {
+  display: none !important;
+}
+
+/* 人物窗口透明度切换 */
+.win:has(.star-idle) {
+  transition: opacity 180ms ease;
+}
+
+.win.character-muted {
+  opacity: 0.45;
+}

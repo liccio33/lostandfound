@@ -240,3 +240,65 @@ if (document.readyState === "loading") {
 } else {
   setupDialogueHistory();
 }
+
+function setupSceneCharacters() {
+  const alienWindow =
+    document.getElementById("alien-window");
+
+  if (!alienWindow) return;
+
+  const managerWindow = document
+    .querySelector('img[src="assets/starchar.png"]')
+    ?.closest(".win");
+
+  const allowAlien =
+    new URLSearchParams(window.location.search)
+      .get("alien") === "1";
+
+  // 第二幕刚开始也先隐藏
+  alienWindow.hidden = true;
+
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent) return;
+    if (event.data?.type !== "scene-characters") return;
+
+    const showAlien =
+      allowAlien && event.data.showAlien === true;
+
+    alienWindow.hidden = !showAlien;
+
+// 标题栏始终保持灰色
+managerWindow?.classList.remove("active");
+alienWindow.classList.remove("active");
+
+const speaker = event.data.speaker;
+
+// 有人说话时，另一个人物窗口变淡。
+// 对话结束后 speaker 为 null，两个窗口都恢复正常。
+managerWindow?.classList.toggle(
+  "character-muted",
+  Boolean(speaker) && speaker !== "MANAGER"
+);
+
+alienWindow.classList.toggle(
+  "character-muted",
+  showAlien && Boolean(speaker) && speaker !== "ALIEN"
+);
+  });
+
+  // 向 starfield 索取当前人物状态
+  window.parent.postMessage(
+    { type: "request-character-state" },
+    "*"
+  );
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    setupSceneCharacters,
+    { once: true }
+  );
+} else {
+  setupSceneCharacters();
+}

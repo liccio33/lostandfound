@@ -90,6 +90,81 @@
 
 </div>
 
+<!-- 第二幕的 Alien 人物窗口 -->
+<div
+  id="alien-window"
+  class="win has-scroll"
+  style="
+    left: max(16px, calc(100% - 340px));
+    top: 230px;
+    --w: 300px;
+    --h: 300px;
+  "
+  hidden
+>
+  <div class="win-title">
+    <span class="win-icon"></span>
+
+    <span class="win-btns">
+      <button
+        class="win-btn min"
+        aria-label="Minimize"
+      ></button>
+
+      <button
+        class="win-btn max"
+        aria-label="Maximize"
+      ></button>
+
+      <button
+        class="win-btn close"
+        aria-label="Close"
+      ></button>
+    </span>
+  </div>
+
+  <div class="win-body">
+    <div class="win-content">
+      <img
+        class="star-idle"
+        src="assets/alien.png"
+        alt="Alien character"
+        draggable="false"
+      >
+    </div>
+
+    <div class="win-vscroll">
+      <button
+        class="win-btn win-arrow up is-off"
+        aria-label="Scroll up"
+      ></button>
+
+      <div class="win-track"></div>
+
+      <button
+        class="win-btn win-arrow down is-off"
+        aria-label="Scroll down"
+      ></button>
+    </div>
+
+    <div class="win-hscroll">
+      <button
+        class="win-btn win-arrow left is-off"
+        aria-label="Scroll left"
+      ></button>
+
+      <div class="win-track"></div>
+
+      <button
+        class="win-btn win-arrow right is-off"
+        aria-label="Scroll right"
+      ></button>
+    </div>
+
+    <div class="win-grip"></div>
+  </div>
+</div>
+
 <script src="window.js"></script>
 
 <button

@@ -292,10 +292,93 @@ requestAnimationFrame(frame);
 
 
 const INTRO_DIALOGUE = [
-  "Oh—you finished the report.",
-  "Thank you. I'll put it with the telescope.",
-  "Someone brought in another object while you were away.",
-  "Here. You can take a look."
+  {
+    speaker: "MANAGER",
+    text: "Oh—you finished the report."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Thank you. I'll put it with the telescope."
+  },
+
+  // 播放到这里，门铃响，Alien 窗口出现
+  {
+    speaker: "MANAGER",
+    text: "Oh! Hello. Come in.",
+    arrival: true
+  },
+  {
+    speaker: "ALIEN",
+    text: "I found this near the old Earth route."
+  },
+  {
+    speaker: "ALIEN",
+    text: "I thought it might belong here."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Yes. Thank you."
+  },
+  {
+    speaker: "MANAGER",
+    text: "We still accept human objects."
+  },
+  {
+    speaker: "ALIEN",
+    text: "Even with no humans left?"
+  },
+  {
+    speaker: "MANAGER",
+    text: "Yes. There isn't anyone to return them to, but..."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Well, they should still go somewhere."
+  },
+  {
+    speaker: "ALIEN",
+    text: "This one keeps making noises."
+  },
+  {
+    speaker: "ALIEN",
+    text: "Is it alive?"
+  },
+  {
+    speaker: "MANAGER",
+    text: "Oh—no. It's a phone."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Humans used them to speak across long distances."
+  },
+  {
+    speaker: "ALIEN",
+    text: "How far?"
+  },
+  {
+    speaker: "MANAGER",
+    text: "Sometimes to the other side of the planet."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Sometimes just to the next room."
+  },
+  {
+    speaker: "ALIEN",
+    text: "And what did they say?"
+  },
+  {
+    speaker: "MANAGER",
+    text: "I don't know what's on this one yet."
+  },
+  {
+    speaker: "MANAGER",
+    text: "Could you take a look?"
+  },
+  {
+    speaker: "MANAGER",
+    text: "There might still be something saved inside."
+  }
 ];
 
 const dialogueLayer =
@@ -307,27 +390,108 @@ const dialogueBox =
 const dialogueText =
   document.querySelector("#dialogue-text");
 
+const speakerLabel =
+  document.querySelector(".dialogue-speaker");
+
 const telescopeView =
   document.querySelector("#telescope-view");
+
+const characterFrame =
+  document.querySelector("#window-frame");
+
+// Manager 保留你在 HTML 里写的符号名字。
+// Alien 的显示名字可以在这里修改。
+const SPEAKER_NAMES = {
+  MANAGER: speakerLabel?.textContent.trim() || "MANAGER",
+  ALIEN: "ALIEN"
+};
 
 let dialogueIndex = 0;
 let typingTimer = null;
 let isTyping = false;
 let currentLine = "";
+let currentSpeaker = "MANAGER";
 let dialogueFinished = false;
+let alienHasArrived = false;
 
 const dialogueHistory = [];
 const recordedDialogueIndexes = new Set();
 
+// 通知 window.html：Alien 是否出现、现在是谁说话
+function sendCharacterState() {
+  characterFrame?.contentWindow?.postMessage(
+    {
+      type: "scene-characters",
+      showAlien: alienHasArrived,
+      speaker: dialogueFinished ? null : currentSpeaker
+    },
+    "*"
+  );
+}
+
+// 对话记录保留真实的说话人
 function sendDialogueHistory() {
-  document.querySelector("#window-frame")
-    ?.contentWindow?.postMessage(
-      {
-        type: "dialogue-history",
-        entries: dialogueHistory
-      },
-      "*"
-    );
+  characterFrame?.contentWindow?.postMessage(
+    {
+      type: "dialogue-history",
+      entries: dialogueHistory
+    },
+    "*"
+  );
+}
+
+// 轻声双音门铃，不需要额外的音频文件
+function playEntranceBell() {
+  try {
+    const Audio =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!Audio) return;
+
+    const audio = new Audio();
+
+    const play = () => {
+      const now = audio.currentTime;
+
+      [880, 659.25].forEach((frequency, index) => {
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+
+        const start = now + index * 0.22;
+
+        tone.type = "sine";
+        tone.frequency.value = frequency;
+
+        volume.gain.setValueAtTime(0, start);
+
+        volume.gain.linearRampToValueAtTime(
+          0.035,
+          start + 0.01
+        );
+
+        volume.gain.exponentialRampToValueAtTime(
+          0.0001,
+          start + 0.55
+        );
+
+        tone.connect(volume);
+        volume.connect(audio.destination);
+
+        tone.start(start);
+        tone.stop(start + 0.6);
+      });
+
+      setTimeout(() => {
+        audio.close().catch(() => {});
+      }, 1200);
+    };
+
+    audio.resume()
+      .then(play)
+      .catch(() => {
+        audio.close().catch(() => {});
+      });
+  } catch {}
 }
 
 function finishTyping() {
@@ -339,12 +503,11 @@ function finishTyping() {
   dialogueText.textContent = currentLine;
   dialogueBox.classList.remove("is-typing");
 
-  // 每一句只记录一次
   if (!recordedDialogueIndexes.has(dialogueIndex)) {
     recordedDialogueIndexes.add(dialogueIndex);
 
     dialogueHistory.push({
-      speaker: "MANAGER",
+      speaker: currentSpeaker,
       text: currentLine
     });
 
@@ -352,23 +515,28 @@ function finishTyping() {
   }
 }
 
-window.addEventListener("message", event => {
-  const frame = document.querySelector("#window-frame");
-
-  if (event.source !== frame?.contentWindow) return;
-
-  if (event.data?.type === "request-dialogue-history") {
-    sendDialogueHistory();
-  }
-});
-
 function showDialogueLine(line) {
   clearInterval(typingTimer);
 
-  currentLine = line;
-  dialogueText.textContent = "";
+  currentSpeaker = line.speaker;
+  currentLine = line.text;
 
+  // 只在第一次播放到 arrival 时触发
+  if (line.arrival && !alienHasArrived) {
+    alienHasArrived = true;
+    playEntranceBell();
+  }
+
+  if (speakerLabel) {
+    speakerLabel.textContent =
+      SPEAKER_NAMES[currentSpeaker] || currentSpeaker;
+  }
+
+  sendCharacterState();
+
+  dialogueText.textContent = "";
   isTyping = true;
+
   dialogueBox.classList.add("is-typing");
 
   let characterIndex = 0;
@@ -388,16 +556,22 @@ function showDialogueLine(line) {
 function finishIntroDialogue() {
   dialogueFinished = true;
 
+  clearInterval(typingTimer);
+  dialogueBox.classList.remove("is-typing");
+
   dialogueLayer.classList.add("is-finished");
 
-  // 对话全部结束后才显示 3D 模型
-  telescopeView.classList.add("is-visible");
+  // 保留原来的模型容器 ID。
+  // 手机模型仍然由 main2.js 加载。
+  telescopeView?.classList.add("is-visible");
+
+  sendCharacterState();
 }
 
 function advanceDialogue() {
   if (dialogueFinished) return;
 
-  // 正在打字时，点击只补全当前句
+  // 正在打字：先补全当前句
   if (isTyping) {
     finishTyping();
     return;
@@ -406,25 +580,45 @@ function advanceDialogue() {
   dialogueIndex += 1;
 
   if (dialogueIndex < INTRO_DIALOGUE.length) {
-    showDialogueLine(
-      INTRO_DIALOGUE[dialogueIndex]
-    );
+    showDialogueLine(INTRO_DIALOGUE[dialogueIndex]);
+  } else {
+    finishIntroDialogue();
+  }
+}
 
+// iframe 准备好后，重新同步当前状态
+window.addEventListener("message", event => {
+  if (event.source !== characterFrame?.contentWindow) {
     return;
   }
 
-  finishIntroDialogue();
-}
+  if (
+    event.data?.type === "request-dialogue-history" ||
+    event.data?.type === "request-character-state"
+  ) {
+    sendDialogueHistory();
+    sendCharacterState();
+  }
+});
 
-dialogueBox.addEventListener(
-  "click",
-  advanceDialogue
-);
+characterFrame?.addEventListener("load", () => {
+  sendDialogueHistory();
+  sendCharacterState();
+});
+
+dialogueBox.addEventListener("click", advanceDialogue);
 
 window.addEventListener("keydown", event => {
+  if (dialogueFinished || event.repeat) return;
+
+  if (event.key !== "Enter" && event.key !== " ") {
+    return;
+  }
+
   if (
-    event.key !== "Enter" &&
-    event.key !== " "
+    event.target?.closest?.(
+      "input, textarea, select, button, [contenteditable='true']"
+    )
   ) {
     return;
   }
