@@ -1,1406 +1,971 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Telescope</title>
-<link rel="stylesheet" href="window.css" />
-<link rel="stylesheet" href="telescope.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telescope</title>
+
+  <link rel="stylesheet" href="window.css" />
+  <link rel="stylesheet" href="telescope.css" />
 </head>
+
 <body>
-<canvas id="telescope-background" aria-hidden="true"></canvas>
-<main class="stage">
+  <canvas id="telescope-background" aria-hidden="true"></canvas>
 
-  <!-- 左：星球 / 星系图片 -->
-  <div class="win panel-left" aria-label="Object picture">
-    <div class="win-title">
-      <span class="win-icon"></span>
-      <span class="win-btns">
-        <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
-        <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
-        <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
-      </span>
-    </div>
-    <div class="win-body">
-      <div class="win-content panel">
-        <canvas id="picture" width="66" height="128" role="img"></canvas>
+  <main class="stage">
+    <!-- 图片窗口 -->
+    <div class="win panel-left" aria-label="Object picture">
+      <div class="win-title">
+        <span class="win-icon"></span>
+
+        <span class="win-btns">
+          <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
+          <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
+          <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
+        </span>
+      </div>
+
+      <div class="win-body">
+        <div class="win-content panel">
+          <canvas
+            id="picture"
+            width="66"
+            height="128"
+            role="img"
+          ></canvas>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- 中：镜头（id 和结构和原来一样，telescope.js 照常使用） -->
-  <div class="view" id="view">
-    <canvas id="sky" width="480" height="480"></canvas>
-
-  </div>
-
-  <!-- 右：数据 -->
-  <div class="win panel-right" aria-label="Object data">
-    <div class="win-title">
-      <span class="win-icon"></span>
-      <span class="win-btns">
-        <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
-        <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
-        <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
-      </span>
+    <!-- 望远镜 -->
+    <div class="view" id="view">
+      <canvas id="sky" width="480" height="480"></canvas>
     </div>
-    <div class="win-body">
-      <div class="win-content panel">
-        <canvas id="data" width="66" height="128" role="img" aria-label="Object data and telescope readings"></canvas>
+
+    <!-- 数据窗口 -->
+    <div class="win panel-right" aria-label="Object data">
+      <div class="win-title">
+        <span class="win-icon"></span>
+
+        <span class="win-btns">
+          <button class="win-btn min" aria-label="Minimize" tabindex="-1"></button>
+          <button class="win-btn max" aria-label="Maximize" tabindex="-1"></button>
+          <button class="win-btn close" aria-label="Close" tabindex="-1"></button>
+        </span>
+      </div>
+
+      <div class="win-body">
+        <div class="win-content panel">
+          <canvas
+            id="data"
+            width="66"
+            height="128"
+            role="img"
+            aria-label="Object data and telescope readings"
+          ></canvas>
+        </div>
       </div>
     </div>
-  </div>
+  </main>
 
-</main>
+  <!-- 页面整数倍缩放 -->
+  <script>
+    (function () {
+      function fit() {
+        var dpr = window.devicePixelRatio || 1;
 
-<!-- 让整个页面按整数倍缩放，像素点大小一致，也不会出现滚动条 -->
-<script>
-  (function () {
-    function fit() {
-      var dpr = window.devicePixelRatio || 1;
-      var s = Math.max(1, Math.floor(Math.min(window.innerWidth * dpr / 320, window.innerHeight * dpr / 180)));
-      document.documentElement.style.setProperty("--px", s / dpr + "px");
-    }
-    fit();
-    window.addEventListener("resize", fit);
-  })();
-</script>
+        var s = Math.max(
+          1,
+          Math.floor(
+            Math.min(
+              window.innerWidth * dpr / 320,
+              window.innerHeight * dpr / 180
+            )
+          )
+        );
 
-<script src="telescope.js"></script>
-<script src="panels.js"></script>
+        document.documentElement.style.setProperty(
+          "--px",
+          s / dpr + "px"
+        );
+      }
 
-<!-- 放大镜 -->
-<button
-  id="picture-toggle"
-  class="telescope-icon"
-  type="button"
-  aria-label="Object image"
-  aria-expanded="false"
->
-  <svg
-  viewBox="0 0 36 36"
-  xmlns="http://www.w3.org/2000/svg"
-  shape-rendering="crispEdges"
-  aria-hidden="true"
->
-  <!-- 金属连接处 -->
-  <path
-    fill="#aaa"
-    stroke="#080808"
-    stroke-width="1"
-    d="M18.5 17.5H21.5V19.5H23.5V22.5H20.5V20.5H18.5Z"
-  />
+      fit();
+      window.addEventListener("resize", fit);
+    })();
+  </script>
 
-  <!-- 长斜手柄 -->
-  <path
-    fill="#aaa"
-    stroke="#080808"
-    stroke-width="1"
-    d="
-      M23.5 20.5
-      H25.5 V21.5
-      H26.5 V22.5
-      H27.5 V23.5
-      H28.5 V24.5
-      H29.5 V25.5
-      H30.5 V26.5
-      H31.5 V27.5
-      H32.5 V30.5
-      H31.5 V31.5
-      H30.5 V32.5
-      H28.5 V31.5
-      H27.5 V30.5
-      H26.5 V29.5
-      H25.5 V28.5
-      H24.5 V27.5
-      H23.5 V26.5
-      H22.5 V25.5
-      H21.5 V22.5
-      H22.5 V21.5
-      H23.5 Z
-    "
-  />
+  <script src="telescope.js"></script>
+  <script src="panels.js"></script>
 
-  <!-- 手柄浅色上缘 -->
-  <path
-    fill="#ccc"
-    d="
-      M24 21H25V22H26V23H27V24H28V25
-      H29V26H30V27H31V28H32V30H31V29
-      H30V28H29V27H28V26H27V25H26V24
-      H25V23H24Z
-    "
-  />
-
-  <!-- 手柄深色下缘 -->
-  <path
-    fill="#888"
-    d="
-      M22 23H23V25H24V26H25V27H26V28
-      H27V29H28V30H29V31H30V32H29V31
-      H28V30H27V29H26V28H25V27H24V26
-      H23V25H22Z
-    "
-  />
-
-  <!-- 镜框 -->
-  <path
-    fill="#666"
-    stroke="#080808"
-    stroke-width="1"
-    d="
-      M8.5 1.5
-      H15.5 V2.5
-      H18.5 V3.5
-      H20.5 V5.5
-      H21.5 V8.5
-      H22.5 V15.5
-      H21.5 V18.5
-      H20.5 V20.5
-      H18.5 V21.5
-      H15.5 V22.5
-      H8.5 V21.5
-      H5.5 V20.5
-      H3.5 V18.5
-      H2.5 V15.5
-      H1.5 V8.5
-      H2.5 V5.5
-      H3.5 V3.5
-      H5.5 V2.5
-      H8.5 Z
-    "
-  />
-
-  <!-- 镜片 -->
-  <path
-    fill="#bbb"
-    d="
-      M9 4H15V5H18V7H19V9H20V15H19V17
-      H18V19H15V20H9V19H7V18H5V15H4V9
-      H5V7H7V5H9Z
-    "
-  />
-
-  <!-- 镜片上缘略深 -->
-  <path
-    fill="#999"
-    d="M9 4H15V5H18V7H19V9H17V7H8V8H6V10H4V9H5V7H7V5H9Z"
-  />
-
-  <!-- 原图中的块状反光 -->
-  <path
-    fill="#eee"
-    d="M7 8H9V10H7Z M6 10H8V14H6Z M8 16H10V18H8Z"
-  />
-</svg>
-</button>
-
-<!-- 文件夹 -->
-<button
-  id="data-toggle"
-  class="telescope-icon"
-  type="button"
-  aria-label="Object information"
-  aria-expanded="false"
->
-  <svg
-  viewBox="0 0 36 36"
-  xmlns="http://www.w3.org/2000/svg"
-  shape-rendering="crispEdges"
-  aria-hidden="true"
->
-  <defs>
-    <pattern
-      id="folder-gray-check"
-      width="2"
-      height="2"
-      patternUnits="userSpaceOnUse"
+  <!-- 放大镜图标 -->
+  <button
+    id="picture-toggle"
+    class="telescope-icon"
+    type="button"
+    aria-label="Object image"
+    aria-expanded="false"
+  >
+    <svg
+      viewBox="0 0 36 36"
+      xmlns="http://www.w3.org/2000/svg"
+      shape-rendering="crispEdges"
+      aria-hidden="true"
     >
-      <rect width="2" height="2" fill="#ccc"/>
-      <path fill="#aaa" d="M0 0H1V1H0Z M1 1H2V2H1Z"/>
-    </pattern>
-  </defs>
+      <path
+        fill="#aaa"
+        stroke="#080808"
+        stroke-width="1"
+        d="M18.5 17.5H21.5V19.5H23.5V22.5H20.5V20.5H18.5Z"
+      />
 
-  <!-- 向右下偏移的灰色投影 -->
-  <path
-    fill="#777"
-    d="M9 8H17V10H32V12H34V32H6V30H5V27H4V24H3V14H7V10H8V9H9Z"
-  />
+      <path
+        fill="#aaa"
+        stroke="#080808"
+        stroke-width="1"
+        d="
+          M23.5 20.5
+          H25.5 V21.5
+          H26.5 V22.5
+          H27.5 V23.5
+          H28.5 V24.5
+          H29.5 V25.5
+          H30.5 V26.5
+          H31.5 V27.5
+          H32.5 V30.5
+          H31.5 V31.5
+          H30.5 V32.5
+          H28.5 V31.5
+          H27.5 V30.5
+          H26.5 V29.5
+          H25.5 V28.5
+          H24.5 V27.5
+          H23.5 V26.5
+          H22.5 V25.5
+          H21.5 V22.5
+          H22.5 V21.5
+          H23.5 Z
+        "
+      />
 
-  <!-- 后板与凸起标签 -->
-  <path
-    fill="url(#folder-gray-check)"
-    stroke="#080808"
-    stroke-width="1"
-    d="
-      M8.5 5.5
-      H16.5 V6.5
-      H17.5 V8.5
-      H30.5 V9.5
-      H32.5 V29.5
-      H5.5 V9.5
-      H6.5 V7.5
-      H7.5 V6.5
-      H8.5 Z
-    "
-  />
+      <path
+        fill="#ccc"
+        d="
+          M24 21H25V22H26V23H27V24H28V25
+          H29V26H30V27H31V28H32V30H31V29
+          H30V28H29V27H28V26H27V25H26V24
+          H25V23H24Z
+        "
+      />
 
-  <!-- 后板顶部高光 -->
-  <path
-    fill="#ddd"
-    d="M9 6H16V7H9Z M18 9H30V10H18Z"
-  />
+      <path
+        fill="#888"
+        d="
+          M22 23H23V25H24V26H25V27H26V28
+          H27V29H28V30H29V31H30V32H29V31
+          H28V30H27V29H26V28H25V27H24V26
+          H23V25H22Z
+        "
+      />
 
-  <!-- 后板右侧阴影 -->
-  <path
-    fill="#888"
-    d="M31 11H32V29H30V28H31Z"
-  />
+      <path
+        fill="#666"
+        stroke="#080808"
+        stroke-width="1"
+        d="
+          M8.5 1.5
+          H15.5 V2.5
+          H18.5 V3.5
+          H20.5 V5.5
+          H21.5 V8.5
+          H22.5 V15.5
+          H21.5 V18.5
+          H20.5 V20.5
+          H18.5 V21.5
+          H15.5 V22.5
+          H8.5 V21.5
+          H5.5 V20.5
+          H3.5 V18.5
+          H2.5 V15.5
+          H1.5 V8.5
+          H2.5 V5.5
+          H3.5 V3.5
+          H5.5 V2.5
+          H8.5 Z
+        "
+      />
 
-  <!-- 向前倾斜的封面 -->
-  <path
-    fill="url(#folder-gray-check)"
-    stroke="#080808"
-    stroke-width="1"
-    d="
-      M1.5 13.5
-      H25.5 V14.5
-      H26.5 V17.5
-      H27.5 V20.5
-      H28.5 V23.5
-      H29.5 V26.5
-      H30.5 V29.5
-      H6.5 V28.5
-      H5.5 V25.5
-      H4.5 V22.5
-      H3.5 V19.5
-      H2.5 V16.5
-      H1.5 Z
-    "
-  />
+      <path
+        fill="#bbb"
+        d="
+          M9 4H15V5H18V7H19V9H20V15H19V17
+          H18V19H15V20H9V19H7V18H5V15H4V9
+          H5V7H7V5H9Z
+        "
+      />
 
-  <!-- 封面顶部高光 -->
-  <path
-    fill="#ddd"
-    d="M3 14H25V15H3Z"
-  />
+      <path
+        fill="#999"
+        d="M9 4H15V5H18V7H19V9H17V7H8V8H6V10H4V9H5V7H7V5H9Z"
+      />
 
-  <!-- 封面底部阴影 -->
-  <path
-    fill="#888"
-    d="M7 28H29V29H7Z"
-  />
-</svg>
-</button>
+      <path
+        fill="#eee"
+        d="M7 8H9V10H7Z M6 10H8V14H6Z M8 16H10V18H8Z"
+      />
+    </svg>
+  </button>
 
-<script>
-(() => {
-  const bg = document.getElementById("telescope-background");
+  <!-- 文件夹图标 -->
+  <button
+    id="data-toggle"
+    class="telescope-icon"
+    type="button"
+    aria-label="Object information"
+    aria-expanded="false"
+  >
+    <svg
+      viewBox="0 0 36 36"
+      xmlns="http://www.w3.org/2000/svg"
+      shape-rendering="crispEdges"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern
+          id="folder-gray-check"
+          width="2"
+          height="2"
+          patternUnits="userSpaceOnUse"
+        >
+          <rect width="2" height="2" fill="#ccc" />
+          <path
+            fill="#aaa"
+            d="M0 0H1V1H0Z M1 1H2V2H1Z"
+          />
+        </pattern>
+      </defs>
 
-  if (!bg || bg.dataset.running) return;
-  bg.dataset.running = "true";
+      <path
+        fill="#777"
+        d="M9 8H17V10H32V12H34V32H6V30H5V27H4V24H3V14H7V10H8V9H9Z"
+      />
 
-  const g = bg.getContext("2d");
-  if (!g) return;
+      <path
+        fill="url(#folder-gray-check)"
+        stroke="#080808"
+        stroke-width="1"
+        d="
+          M8.5 5.5
+          H16.5 V6.5
+          H17.5 V8.5
+          H30.5 V9.5
+          H32.5 V29.5
+          H5.5 V9.5
+          H6.5 V7.5
+          H7.5 V6.5
+          H8.5 Z
+        "
+      />
 
-  const PIXEL = 2;
-  const LOOP = 90;
+      <path
+        fill="#ddd"
+        d="M9 6H16V7H9Z M18 9H30V10H18Z"
+      />
 
-  const layers = [
-    { speed: 1, size: 1, per: 320, twinkle: 0.30 },
-    { speed: 2, size: 1, per: 640, twinkle: 0.30 },
-    { speed: 4, size: 2, per: 3200, twinkle: 0.60 }
-  ];
+      <path
+        fill="#888"
+        d="M31 11H32V29H30V28H31Z"
+      />
 
-  let width;
-  let height;
-  let stars = [];
-  let meteors = [];
-  let galaxy;
+      <path
+        fill="url(#folder-gray-check)"
+        stroke="#080808"
+        stroke-width="1"
+        d="
+          M1.5 13.5
+          H25.5 V14.5
+          H26.5 V17.5
+          H27.5 V20.5
+          H28.5 V23.5
+          H29.5 V26.5
+          H30.5 V29.5
+          H6.5 V28.5
+          H5.5 V25.5
+          H4.5 V22.5
+          H3.5 V19.5
+          H2.5 V16.5
+          H1.5 Z
+        "
+      />
 
-  const mouse = { x: -1000, y: -1000 };
+      <path fill="#ddd" d="M3 14H25V15H3Z" />
+      <path fill="#888" d="M7 28H29V29H7Z" />
+    </svg>
+  </button>
 
-  function seededRandom(seed) {
-    return () => {
-      seed |= 0;
-      seed = (seed + 0x6D2B79F5) | 0;
+  <!-- 星空背景 -->
+  <script>
+    (() => {
+      const bg = document.getElementById("telescope-background");
 
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      if (!bg || bg.dataset.running) return;
+      bg.dataset.running = "true";
 
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+      const g = bg.getContext("2d");
+      if (!g) return;
 
-  function buildGalaxy(random) {
-    const tile = document.createElement("canvas");
-    tile.width = width;
-    tile.height = height;
+      const PIXEL = 2;
+      const LOOP = 90;
 
-    const context = tile.getContext("2d");
-    const image = context.createImageData(width, height);
-    const tau = Math.PI * 2;
+      const layers = [
+        { speed: 1, size: 1, per: 320, twinkle: 0.30 },
+        { speed: 2, size: 1, per: 640, twinkle: 0.30 },
+        { speed: 4, size: 2, per: 3200, twinkle: 0.60 }
+      ];
 
-    const waves = Array.from({ length: 6 }, () => ({
-      x: 1 + Math.floor(random() * 4),
-      y: 1 + Math.floor(random() * 5),
-      phase: random() * tau,
-      strength: 0.5 + random() * 0.5
-    }));
+      let width;
+      let height;
+      let stars = [];
+      let meteors = [];
+      let galaxy;
 
-    const total = waves.reduce(
-      (sum, wave) => sum + wave.strength,
-      0
-    );
+      const mouse = { x: -1000, y: -1000 };
 
-    const bayer = [
-      0, 8, 2, 10,
-      12, 4, 14, 6,
-      3, 11, 1, 9,
-      15, 7, 13, 5
-    ];
+      function seededRandom(seed) {
+        return () => {
+          seed |= 0;
+          seed = (seed + 0x6D2B79F5) | 0;
 
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const u = x / width;
-        const v = y / height;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 
-        const centre =
-          0.5 + 0.22 * Math.sin(tau * (u + 0.1));
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
 
-        const distance = (v - centre) / 0.15;
-        const band = Math.exp(-distance * distance);
+      function buildGalaxy(random) {
+        const tile = document.createElement("canvas");
+        tile.width = width;
+        tile.height = height;
 
-        let noise = 0;
+        const context = tile.getContext("2d");
+        const image = context.createImageData(width, height);
+        const tau = Math.PI * 2;
 
-        for (const wave of waves) {
-          noise += wave.strength * Math.sin(
-            tau * (wave.x * u + wave.y * v)
-            + wave.phase
+        const waves = Array.from({ length: 6 }, () => ({
+          x: 1 + Math.floor(random() * 4),
+          y: 1 + Math.floor(random() * 5),
+          phase: random() * tau,
+          strength: 0.5 + random() * 0.5
+        }));
+
+        const total = waves.reduce(
+          (sum, wave) => sum + wave.strength,
+          0
+        );
+
+        const bayer = [
+          0, 8, 2, 10,
+          12, 4, 14, 6,
+          3, 11, 1, 9,
+          15, 7, 13, 5
+        ];
+
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const u = x / width;
+            const v = y / height;
+
+            const centre =
+              0.5 + 0.22 * Math.sin(tau * (u + 0.1));
+
+            const distance = (v - centre) / 0.15;
+            const band = Math.exp(-distance * distance);
+
+            let noise = 0;
+
+            for (const wave of waves) {
+              noise += wave.strength * Math.sin(
+                tau * (wave.x * u + wave.y * v)
+                + wave.phase
+              );
+            }
+
+            noise = noise / total * 0.5 + 0.5;
+
+            const density =
+              band * (0.1 + 0.9 * noise * noise) * 0.26;
+
+            const threshold =
+              (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+
+            if (density > threshold) {
+              const i = (y * width + x) * 4;
+
+              image.data[i] = 255;
+              image.data[i + 1] = 255;
+              image.data[i + 2] = 255;
+              image.data[i + 3] = 255;
+            }
+          }
+        }
+
+        context.putImageData(image, 0, 0);
+        return tile;
+      }
+
+      function resizeBackground() {
+        const dpr = window.devicePixelRatio || 1;
+        const block = Math.max(1, Math.round(PIXEL * dpr));
+
+        width = Math.ceil(innerWidth * dpr / block);
+        height = Math.ceil(innerHeight * dpr / block);
+
+        bg.width = width;
+        bg.height = height;
+
+        bg.style.width = `${width * block / dpr}px`;
+        bg.style.height = `${height * block / dpr}px`;
+
+        const random = seededRandom(20261031);
+        stars = [];
+
+        for (const layer of layers) {
+          const count = Math.round(width * height / layer.per);
+
+          for (let i = 0; i < count; i++) {
+            stars.push({
+              layer,
+              x: Math.floor(random() * width),
+              y: Math.floor(random() * height),
+              twinkle: random() < layer.twinkle,
+              flashes: 2 + Math.floor(random() * 10),
+              phase: random(),
+              duty: 0.35 + random() * 0.4,
+              cross: layer.size === 2 && random() < 0.35,
+              pushX: 0,
+              pushY: 0
+            });
+          }
+        }
+
+        galaxy = buildGalaxy(random);
+
+        meteors = Array.from({ length: 3 }, (_, i) => ({
+          start: (i + random() * 0.6) / 3,
+          x: width * (0.5 + random() * 0.45),
+          y: height * (0.05 + random() * 0.4),
+          vx: -width * (0.22 + random() * 0.1),
+          vy: height * (0.18 + random() * 0.12)
+        }));
+      }
+
+      function renderBackground(now) {
+        const progress = (now / 1000 / LOOP) % 1;
+
+        g.fillStyle = "#000";
+        g.fillRect(0, 0, width, height);
+
+        const offset = Math.floor(width * progress) % width;
+
+        g.drawImage(galaxy, -offset, 0);
+        g.drawImage(galaxy, width - offset, 0);
+
+        g.fillStyle = "#fff";
+
+        for (const star of stars) {
+          const shift = Math.floor(
+            star.layer.speed * width * progress
           );
+
+          const baseX =
+            ((star.x - shift) % width + width) % width;
+
+          let dx = baseX - mouse.x;
+          const dy = star.y - mouse.y;
+          let distance = Math.hypot(dx, dy);
+
+          let pushX = 0;
+          let pushY = 0;
+
+          if (distance < 23) {
+            if (distance < 0.1) {
+              dx = 1;
+              distance = 1;
+            }
+
+            const force = (1 - distance / 23) * 10;
+
+            pushX = dx / distance * force;
+            pushY = dy / distance * force;
+          }
+
+          star.pushX += (pushX - star.pushX) * 0.18;
+          star.pushY += (pushY - star.pushY) * 0.18;
+
+          if (
+            star.twinkle &&
+            (star.flashes * progress + star.phase) % 1 >= star.duty
+          ) {
+            continue;
+          }
+
+          const x = Math.round(baseX + star.pushX);
+          const y = Math.round(star.y + star.pushY);
+
+          g.fillRect(x, y, star.layer.size, star.layer.size);
+
+          if (star.cross) {
+            g.fillRect(x - 2, y, 5, 1);
+            g.fillRect(x, y - 2, 1, 5);
+          }
         }
 
-        noise = noise / total * 0.5 + 0.5;
+        const duration = 1.4 / LOOP;
 
-        const density =
-          band * (0.1 + 0.9 * noise * noise) * 0.26;
+        for (const meteor of meteors) {
+          const phase =
+            ((progress - meteor.start) % 1 + 1) % 1;
 
-        const threshold =
-          (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+          if (phase >= duration) continue;
 
-        if (density > threshold) {
-          const i = (y * width + x) * 4;
+          const t = phase / duration;
 
-          image.data[i] = 255;
-          image.data[i + 1] = 255;
-          image.data[i + 2] = 255;
-          image.data[i + 3] = 255;
+          for (let i = 0; i < 10; i++) {
+            const tail = t - i * 0.035;
+
+            if (tail < 0) break;
+            if (i > 2 && i % 2) continue;
+
+            const size = i === 0 ? 2 : 1;
+
+            g.fillRect(
+              Math.round(meteor.x + meteor.vx * tail),
+              Math.round(meteor.y + meteor.vy * tail),
+              size,
+              size
+            );
+          }
+        }
+
+        requestAnimationFrame(renderBackground);
+      }
+
+      window.addEventListener("pointermove", event => {
+        const rect = bg.getBoundingClientRect();
+
+        mouse.x =
+          (event.clientX - rect.left) / rect.width * width;
+
+        mouse.y =
+          (event.clientY - rect.top) / rect.height * height;
+      });
+
+      window.addEventListener("pointerleave", () => {
+        mouse.x = -1000;
+        mouse.y = -1000;
+      });
+
+      window.addEventListener("resize", resizeBackground);
+
+      resizeBackground();
+      requestAnimationFrame(renderBackground);
+    })();
+  </script>
+
+  <!-- 完成观察后出现 -->
+  <button id="ti-finish" type="button" hidden>
+    FINISH INSPECTION
+  </button>
+
+  <!-- 报告窗口 -->
+  <dialog
+    id="ti-report"
+    class="win"
+    aria-labelledby="ti-title"
+  >
+    <header class="ti-bar win-title">
+      <span class="win-icon"></span>
+      <span class="win-name">INSPECTION REPORT</span>
+
+      <span class="win-btns">
+        <button
+          id="ti-close"
+          class="win-btn close"
+          type="button"
+          aria-label="Close report"
+        ></button>
+      </span>
+    </header>
+
+    <div class="ti-sheet">
+      <h2 id="ti-title">
+        OBJECT INSPECTION REPORT — 001
+      </h2>
+
+      <dl>
+        <dt>Object</dt>
+        <dd>Telescope</dd>
+
+        <dt>Origin</dt>
+        <dd>Earth</dd>
+
+        <dt>Observations recovered</dt>
+        <dd id="ti-observations"></dd>
+      </dl>
+
+      <form id="ti-form">
+        <fieldset>
+          <legend>What was this object used for?</legend>
+
+          <label>
+            <input type="radio" name="purpose" value="signals">
+            Sending signals
+          </label>
+
+          <label>
+            <input type="radio" name="purpose" value="observe">
+            Observing distant objects
+          </label>
+
+          <label>
+            <input type="radio" name="purpose" value="time">
+            Measuring time
+          </label>
+        </fieldset>
+
+        <p
+          id="ti-feedback"
+          class="ti-note"
+          role="status"
+        ></p>
+
+        <fieldset id="ti-question-two" hidden>
+          <legend>Why might humans have kept looking?</legend>
+
+          <label>
+            <input type="radio" name="meaning" value="understand">
+            To understand what they did not know.
+          </label>
+
+          <label>
+            <input type="radio" name="meaning" value="imagine">
+            To imagine places they could not reach.
+          </label>
+
+          <label>
+            <input type="radio" name="meaning" value="connection">
+            To feel less alone in the universe.
+          </label>
+
+          <p class="ti-note">
+            This part is your interpretation.
+          </p>
+        </fieldset>
+
+        <div class="ti-actions">
+          <button id="ti-review" type="submit" disabled>
+            REVIEW REPORT
+          </button>
+        </div>
+      </form>
+
+      <!-- 档案预览 -->
+      <section id="ti-preview" hidden>
+        <div class="ti-answer">
+          <p>Recorded use</p>
+          <p>Observing distant objects.</p>
+        </div>
+
+        <div class="ti-answer">
+          <p>Archivist's interpretation</p>
+          <p id="ti-interpretation"></p>
+        </div>
+
+        <div id="ti-stamp" role="status" hidden>
+          INSPECTED · ARCHIVED
+        </div>
+
+        <p
+          id="ti-save-message"
+          class="ti-note"
+          role="status"
+        ></p>
+
+        <div class="ti-actions">
+          <button id="ti-edit" type="button">
+            EDIT
+          </button>
+
+          <button id="ti-file" type="button">
+            FILE REPORT
+          </button>
+
+          <button id="ti-return" type="button" hidden>
+            RETURN TO ARCHIVE
+          </button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- 报告逻辑 -->
+  <script>
+    (() => {
+      "use strict";
+
+      const REQUIRED = [
+        "SATURN",
+        "MOON",
+        "ANDROMEDA",
+        "EARTH"
+      ];
+
+      const RETURN_URL = "./starfield2.html";
+
+      const PROGRESS_KEY = "lf:telescope:observed";
+      const REPORT_KEY = "lf:telescope:report:001";
+      const RETURN_KEY = "lf:telescope:report-return";
+
+      const names = {
+        SATURN: "Saturn",
+        MOON: "Moon",
+        ANDROMEDA: "Andromeda",
+        EARTH: "Earth"
+      };
+
+      const meanings = {
+        understand: "To understand what they did not know.",
+        imagine: "To imagine places they could not reach.",
+        connection: "To feel less alone in the universe."
+      };
+
+      function read(key, fallback) {
+        try {
+          return JSON.parse(sessionStorage.getItem(key)) ?? fallback;
+        } catch {
+          return fallback;
         }
       }
-    }
 
-    context.putImageData(image, 0, 0);
-    return tile;
-  }
+      const savedProgress = read(PROGRESS_KEY, []);
 
-  function resizeBackground() {
-    const dpr = window.devicePixelRatio || 1;
-    const block = Math.max(1, Math.round(PIXEL * dpr));
-
-    width = Math.ceil(innerWidth * dpr / block);
-    height = Math.ceil(innerHeight * dpr / block);
-
-    bg.width = width;
-    bg.height = height;
-
-    bg.style.width = `${width * block / dpr}px`;
-    bg.style.height = `${height * block / dpr}px`;
-
-    const random = seededRandom(20261031);
-    stars = [];
-
-    for (const layer of layers) {
-      const count = Math.round(width * height / layer.per);
-
-      for (let i = 0; i < count; i++) {
-        stars.push({
-          layer,
-          x: Math.floor(random() * width),
-          y: Math.floor(random() * height),
-          twinkle: random() < layer.twinkle,
-          flashes: 2 + Math.floor(random() * 10),
-          phase: random(),
-          duty: 0.35 + random() * 0.4,
-          cross: layer.size === 2 && random() < 0.35,
-          pushX: 0,
-          pushY: 0
-        });
-      }
-    }
-
-    galaxy = buildGalaxy(random);
-
-    meteors = Array.from({ length: 3 }, (_, i) => ({
-      start: (i + random() * 0.6) / 3,
-      x: width * (0.5 + random() * 0.45),
-      y: height * (0.05 + random() * 0.4),
-      vx: -width * (0.22 + random() * 0.1),
-      vy: height * (0.18 + random() * 0.12)
-    }));
-  }
-
-  function renderBackground(now) {
-    const progress = (now / 1000 / LOOP) % 1;
-
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, width, height);
-
-    const offset = Math.floor(width * progress) % width;
-
-    g.drawImage(galaxy, -offset, 0);
-    g.drawImage(galaxy, width - offset, 0);
-
-    g.fillStyle = "#fff";
-
-    for (const star of stars) {
-      const shift = Math.floor(
-        star.layer.speed * width * progress
+      const seen = new Set(
+        Array.isArray(savedProgress)
+          ? savedProgress.filter(name => REQUIRED.includes(name))
+          : []
       );
 
-      const baseX =
-        ((star.x - shift) % width + width) % width;
-
-      let dx = baseX - mouse.x;
-      const dy = star.y - mouse.y;
-      let distance = Math.hypot(dx, dy);
-
-      let pushX = 0;
-      let pushY = 0;
-
-      if (distance < 23) {
-        if (distance < 0.1) {
-          dx = 1;
-          distance = 1;
-        }
-
-        const force = (1 - distance / 23) * 10;
-
-        pushX = dx / distance * force;
-        pushY = dy / distance * force;
-      }
-
-      star.pushX += (pushX - star.pushX) * 0.18;
-      star.pushY += (pushY - star.pushY) * 0.18;
+      let archived = read(REPORT_KEY, null);
 
       if (
-        star.twinkle &&
-        (star.flashes * progress + star.phase) % 1 >= star.duty
+        !archived ||
+        archived.status !== "archived" ||
+        !meanings[archived.meaning]
       ) {
-        continue;
+        archived = null;
       }
 
-      const x = Math.round(baseX + star.pushX);
-      const y = Math.round(star.y + star.pushY);
-
-      g.fillRect(x, y, star.layer.size, star.layer.size);
-
-      if (star.cross) {
-        g.fillRect(x - 2, y, 5, 1);
-        g.fillRect(x, y - 2, 1, 5);
-      }
-    }
-
-    const duration = 1.4 / LOOP;
-
-    for (const meteor of meteors) {
-      const phase =
-        ((progress - meteor.start) % 1 + 1) % 1;
-
-      if (phase >= duration) continue;
-
-      const t = phase / duration;
-
-      for (let i = 0; i < 10; i++) {
-        const tail = t - i * 0.035;
-
-        if (tail < 0) break;
-        if (i > 2 && i % 2) continue;
-
-        const size = i === 0 ? 2 : 1;
-
-        g.fillRect(
-          Math.round(meteor.x + meteor.vx * tail),
-          Math.round(meteor.y + meteor.vy * tail),
-          size,
-          size
-        );
-      }
-    }
-
-    requestAnimationFrame(renderBackground);
-  }
-
-  window.addEventListener("pointermove", event => {
-    const rect = bg.getBoundingClientRect();
-
-    mouse.x =
-      (event.clientX - rect.left) / rect.width * width;
-
-    mouse.y =
-      (event.clientY - rect.top) / rect.height * height;
-  });
-
-  window.addEventListener("pointerleave", () => {
-    mouse.x = -1000;
-    mouse.y = -1000;
-  });
-
-  window.addEventListener("resize", resizeBackground);
-
-  resizeBackground();
-  requestAnimationFrame(renderBackground);
-})();
-</script>
-
-<style>
-  #ti-finish,
-  #ti-report {
-    font-family: "Press Start 2P", "Courier New", monospace;
-    font-size: 11px;
-    line-height: 1.9;
-    color: #111;
-  }
-
-  #ti-finish,
-  #ti-report button {
-    padding: 9px 13px;
-    border: 2px solid;
-    border-color: #fff #444 #444 #fff;
-    background: #c0c0c0;
-    color: #111;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  #ti-finish:active,
-  #ti-report button:active:not(:disabled) {
-    border-color: #444 #fff #fff #444;
-  }
-
-  #ti-finish {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    z-index: 80;
-  }
-
-  #ti-report {
-    width: min(660px, calc(100vw - 32px));
-    max-height: 86vh;
-    max-height: 86svh;
-    padding: 4px;
-    box-sizing: border-box;
-
-    border: 2px solid;
-    border-color: #eee #444 #444 #eee;
-
-    background: #c0c0c0;
-    overflow: auto;
-    box-shadow: 6px 6px 0 #000;
-  }
-
-  #ti-report::backdrop {
-    background: rgb(0 0 0 / 45%);
-  }
-
-  #ti-report *,
-  #ti-report *::before,
-  #ti-report *::after {
-    box-sizing: border-box;
-  }
-
-  #ti-report [hidden],
-  #ti-finish[hidden] {
-    display: none !important;
-  }
-
-  /* 顶部窗口栏 */
-  #ti-report .ti-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    padding: 5px 7px;
-    background: #444;
-    color: #fff;
-  }
-
-  #ti-report .ti-close {
-    padding: 0 5px;
-    line-height: 1.4;
-    flex-shrink: 0;
-  }
-
-  /* 报告纸张 */
-  #ti-report .ti-sheet {
-    margin: 12px;
-    padding: 20px;
-
-    border: 2px solid;
-    border-color: #666 #fff #fff #666;
-    background: #e2e2e2;
-  }
-
-  #ti-report h2 {
-    margin: 0 0 18px;
-    font-size: 12px;
-    line-height: 2;
-  }
-
-  #ti-report dl {
-    margin: 0;
-  }
-
-  #ti-report dt {
-    margin-top: 12px;
-    color: #555;
-  }
-
-  #ti-report dd {
-    margin: 3px 0 0;
-    overflow-wrap: anywhere;
-  }
-
-  #ti-report fieldset {
-    min-width: 0;
-    margin: 24px 0 0;
-    padding: 0;
-    border: 0;
-  }
-
-  #ti-report legend {
-    margin-bottom: 12px;
-  }
-
-  /* 答案选项 */
-  #ti-report label {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-
-    margin: 0 0 9px;
-    padding: 9px;
-    border: 2px solid transparent;
-    cursor: pointer;
-  }
-
-  #ti-report label:has(input:checked) {
-    border-color: #777;
-    background: #ccc;
-  }
-
-  #ti-report input[type="radio"] {
-    appearance: none;
-    flex: 0 0 12px;
-
-    width: 12px;
-    height: 12px;
-    margin: 4px 0 0;
-
-    border: 2px solid #333;
-    border-radius: 0;
-    background: #eee;
-  }
-
-  #ti-report input[type="radio"]:checked {
-    background: #333;
-    box-shadow: inset 0 0 0 2px #eee;
-  }
-
-  #ti-report :focus-visible,
-  #ti-finish:focus-visible {
-    outline: 2px solid #111;
-    outline-offset: 3px;
-  }
-
-  #ti-report .ti-note {
-    color: #555;
-    font-size: 10px;
-  }
-
-  #ti-report #ti-feedback {
-    min-height: 2em;
-  }
-
-  #ti-report .ti-actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  #ti-report button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  #ti-report .ti-answer {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 2px solid #aaa;
-  }
-
-  /* 归档印章 */
-  #ti-report #ti-stamp {
-    margin-top: 24px;
-    padding: 12px 8px;
-
-    border: 3px solid #333;
-    box-shadow:
-      inset 0 0 0 2px #e2e2e2,
-      inset 0 0 0 4px #333;
-
-    text-align: center;
-    font-size: 12px;
-  }
-
-  @media (max-width: 480px) {
-    #ti-report {
-      font-size: 10px;
-    }
-
-    #ti-report .ti-sheet {
-      margin: 8px;
-      padding: 12px;
-    }
-
-    #ti-finish {
-      right: 14px;
-      bottom: 14px;
-      font-size: 9px;
-    }
-  }
-</style>
-
-<style>
-  /* 复用 window.css 的窗口边框 */
-  #ti-report {
-    --u: 1px;
-
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    transform: none;
-
-    width: min(660px, calc(100vw - 32px));
-    height: fit-content;
-
-    min-width: 0;
-    min-height: 0;
-    max-height: 86vh;
-    max-height: 86svh;
-
-    padding: 1px;
-    border: 0;
-    border-radius: 0;
-
-    background: var(--face);
-    box-shadow: var(--frame);
-
-    flex-direction: column;
-    overflow: hidden;
-    resize: none;
-
-    font-family: var(--font);
-    font-size: 11px;
-    line-height: 1.9;
-  }
-
-  /* 保留 dialog 原本的打开、关闭行为 */
-  #ti-report:not([open]) {
-    display: none;
-  }
-
-  #ti-report[open] {
-    display: flex;
-  }
-
-  /* 与原来窗口相同的标题栏高度 */
-  #ti-report .ti-bar {
-    flex: none;
-    gap: 0;
-
-    height: 18px;
-    min-height: 18px;
-    padding: 2px 2px 2px 3px;
-
-    background: #808080;
-    color: #c0c0c0;
-
-    font-size: 8px;
-    line-height: 1;
-  }
-
-  #ti-report .ti-bar .win-icon {
-    width: 16px;
-    height: 16px;
-    margin-right: 3px;
-  }
-
-  #ti-report .ti-bar .win-name {
-    text-shadow: none;
-  }
-
-  /* 复用原来的像素关闭图标 */
-  #ti-report #ti-close {
-    width: 16px;
-    height: 14px;
-
-    min-width: 0;
-    padding: 0;
-    border: 0;
-
-    color: #000;
-    background: var(--face);
-    box-shadow: var(--raised);
-
-    font-size: 0;
-    line-height: 1;
-  }
-
-  #ti-report #ti-close:active:not(:disabled) {
-    box-shadow: var(--pressed);
-  }
-
-  /* 黑色内容区与原窗口一致 */
-  #ti-report .ti-sheet {
-    flex: 1;
-    min-height: 0;
-
-    margin: 2px;
-    padding: 20px;
-
-    border: 0;
-    border-radius: 0;
-
-    color: #fff;
-    background: #000;
-    box-shadow: var(--sunken);
-
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #aaa #222;
-  }
-
-  #ti-report h2 {
-    font-size: 12px;
-    line-height: 2;
-  }
-
-  #ti-report dt,
-  #ti-report .ti-note {
-    color: #aaa;
-  }
-
-  #ti-report label {
-    color: #fff;
-    background: transparent;
-    border-color: transparent;
-  }
-
-  #ti-report label:has(input:checked) {
-    color: #fff;
-    background: #292929;
-    border-color: #808080;
-  }
-
-  #ti-report input[type="radio"] {
-    border-color: #aaa;
-    background: #000;
-  }
-
-  #ti-report input[type="radio"]:checked {
-    background: #fff;
-    box-shadow: inset 0 0 0 2px #000;
-  }
-
-  /* 操作按钮沿用相同的凸起边框 */
-  #ti-report .ti-actions button {
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 0;
-
-    color: #000;
-    background: var(--face);
-    box-shadow: var(--raised);
-  }
-
-  #ti-report .ti-actions button:active:not(:disabled) {
-    box-shadow: var(--pressed);
-  }
-
-  #ti-report .ti-answer {
-    border-top-color: #555;
-  }
-
-  /* 黑底上的白色像素印章 */
-  #ti-report #ti-stamp {
-    color: #fff;
-    border-color: #fff;
-
-    box-shadow:
-      inset 0 0 0 2px #000,
-      inset 0 0 0 4px #fff;
-  }
-
-  #ti-report :focus-visible {
-    outline: 1px solid #fff;
-    outline-offset: 3px;
-  }
-
-  @media (max-width: 480px) {
-    #ti-report {
-      font-size: 10px;
-    }
-
-    #ti-report .ti-sheet {
-      margin: 2px;
-      padding: 14px;
-    }
-  }
-</style>
-
-#ti-report .ti-sheet {
-  color: #111;
-  background: #e2e2e2;
-}
-
-#ti-report label,
-#ti-report label:has(input:checked) {
-  color: #111;
-}
-
-#ti-report label:has(input:checked) {
-  background: #ccc;
-}
-
-#ti-report dt,
-#ti-report .ti-note {
-  color: #555;
-}
-
-#ti-report #ti-stamp {
-  color: #333;
-  border-color: #333;
-  box-shadow:
-    inset 0 0 0 2px #e2e2e2,
-    inset 0 0 0 4px #333;
-}
-
-<!-- 完成观察后才出现 -->
-<button id="ti-finish" type="button" hidden>
-  FINISH INSPECTION
-</button>
-
-<!-- 报告窗口 -->
-<dialog
-  id="ti-report"
-  class="win"
-  aria-labelledby="ti-title"
->
-<header class="ti-bar win-title">
-  <span class="win-icon"></span>
-
-  <span class="win-name">INSPECTION REPORT</span>
-
-  <span class="win-btns">
-    <button
-      id="ti-close"
-      class="win-btn close"
-      type="button"
-      aria-label="Close report"
-    ></button>
-  </span>
-</header>
-
-  <div class="ti-sheet">
-    <h2 id="ti-title">
-      OBJECT INSPECTION REPORT — 001
-    </h2>
-
-    <dl>
-      <dt>Object</dt>
-      <dd>Telescope</dd>
-
-      <dt>Origin</dt>
-      <dd>Earth</dd>
-
-      <dt>Observations recovered</dt>
-      <dd id="ti-observations"></dd>
-    </dl>
-
-    <form id="ti-form">
-      <fieldset>
-        <legend>What was this object used for?</legend>
-
-        <label>
-          <input type="radio" name="purpose" value="signals">
-          Sending signals
-        </label>
-
-        <label>
-          <input type="radio" name="purpose" value="observe">
-          Observing distant objects
-        </label>
-
-        <label>
-          <input type="radio" name="purpose" value="time">
-          Measuring time
-        </label>
-      </fieldset>
-
-      <p
-        id="ti-feedback"
-        class="ti-note"
-        role="status"
-      ></p>
-
-      <fieldset id="ti-question-two" hidden>
-        <legend>Why might humans have kept looking?</legend>
-
-        <label>
-          <input type="radio" name="meaning" value="understand">
-          To understand what they did not know.
-        </label>
-
-        <label>
-          <input type="radio" name="meaning" value="imagine">
-          To imagine places they could not reach.
-        </label>
-
-        <label>
-          <input type="radio" name="meaning" value="connection">
-          To feel less alone in the universe.
-        </label>
-
-        <p class="ti-note">
-          This part is your interpretation.
-        </p>
-      </fieldset>
-
-      <div class="ti-actions">
-        <button id="ti-review" type="submit" disabled>
-          REVIEW REPORT
-        </button>
-      </div>
-    </form>
-
-    <!-- 完整档案预览 -->
-    <section id="ti-preview" hidden>
-      <div class="ti-answer">
-        <p>Recorded use</p>
-        <p>Observing distant objects.</p>
-      </div>
-
-      <div class="ti-answer">
-        <p>Archivist's interpretation</p>
-        <p id="ti-interpretation"></p>
-      </div>
-
-      <div id="ti-stamp" role="status" hidden>
-        INSPECTED · ARCHIVED
-      </div>
-
-      <p
-        id="ti-save-message"
-        class="ti-note"
-        role="status"
-      ></p>
-
-      <div class="ti-actions">
-        <button id="ti-edit" type="button">
-          EDIT
-        </button>
-
-        <button id="ti-file" type="button">
-          FILE REPORT
-        </button>
-
-        <button id="ti-return" type="button" hidden>
-          RETURN TO ARCHIVE
-        </button>
-      </div>
-    </section>
-  </div>
-</dialog>
-
-<script>
-(() => {
-  "use strict";
-
-  // 需要完成观察的天体，只在这里调整名单
-  const REQUIRED = [
-    "SATURN",
-    "MOON",
-    "ANDROMEDA",
-    "EARTH"
-  ];
-
-  // 返回页面
-  const RETURN_URL = "./starfield2.html";
-
-  const PROGRESS_KEY = "lf:telescope:observed";
-  const REPORT_KEY = "lf:telescope:report:001";
-  const RETURN_KEY = "lf:telescope:report-return";
-
-  const names = {
-    SATURN: "Saturn",
-    MOON: "Moon",
-    ANDROMEDA: "Andromeda",
-    EARTH: "Earth"
-  };
-
-  const meanings = {
-    understand: "To understand what they did not know.",
-    imagine: "To imagine places they could not reach.",
-    connection: "To feel less alone in the universe."
-  };
-
-  function read(key, fallback) {
-    try {
-      return JSON.parse(sessionStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  const savedProgress = read(PROGRESS_KEY, []);
-
-  const seen = new Set(
-    Array.isArray(savedProgress)
-      ? savedProgress.filter(name => REQUIRED.includes(name))
-      : []
-  );
-
-  let archived = read(REPORT_KEY, null);
-
-  if (
-    !archived ||
-    archived.status !== "archived" ||
-    !meanings[archived.meaning]
-  ) {
-    archived = null;
-  }
-
-  if (archived) {
-    REQUIRED.forEach(name => seen.add(name));
-  }
-
-  let announced = false;
-  let filing = false;
-
-  const $ = id => document.getElementById(id);
-
-  const dialog = $("ti-report");
-  const finish = $("ti-finish");
-  const form = $("ti-form");
-
-  const choice = name =>
-    form.querySelector(
-      `input[name="${name}"]:checked`
-    )?.value;
-
-  const complete = () =>
-    REQUIRED.every(name => seen.has(name));
-
-  $("ti-observations").textContent = REQUIRED
-    .map(name => names[name] || name)
-    .join(" / ");
-
-  function showPreview(meaning, isFiled = false) {
-    form.hidden = true;
-    $("ti-preview").hidden = false;
-
-    $("ti-interpretation").textContent = meanings[meaning];
-
-    $("ti-stamp").hidden = !isFiled;
-    $("ti-edit").hidden = isFiled;
-    $("ti-file").hidden = isFiled;
-    $("ti-return").hidden = !isFiled;
-  }
-
-  function openReport() {
-    if (!complete()) return;
-
-    if (archived) {
-      showPreview(archived.meaning, true);
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-  }
-
-  function updateCompletion() {
-    if (!complete()) return;
-
-    finish.hidden = false;
-
-    finish.textContent = archived
-      ? "VIEW REPORT"
-      : "FINISH INSPECTION";
-
-    // 首次完成全部观察时自动打开
-    if (!announced && !archived) {
-      announced = true;
-      openReport();
-    }
-  }
-
-  // 给现有 panels.js 调用的接口
-  window.TelescopeInspection = Object.freeze({
-    observe(name) {
-      const id = String(name).trim().toUpperCase();
-
-      if (!REQUIRED.includes(id) || seen.has(id)) {
-        return;
+      if (archived) {
+        REQUIRED.forEach(name => seen.add(name));
       }
 
-      seen.add(id);
+      let announced = false;
+      let filing = false;
 
-      try {
-        sessionStorage.setItem(
-          PROGRESS_KEY,
-          JSON.stringify([...seen])
-        );
-      } catch {}
+      const $ = id => document.getElementById(id);
+
+      const dialog = $("ti-report");
+      const finish = $("ti-finish");
+      const form = $("ti-form");
+
+      const choice = name =>
+        form.querySelector(
+          `input[name="${name}"]:checked`
+        )?.value;
+
+      const complete = () =>
+        REQUIRED.every(name => seen.has(name));
+
+      $("ti-observations").textContent = REQUIRED
+        .map(name => names[name] || name)
+        .join(" / ");
+
+      function showPreview(meaning, isFiled = false) {
+        form.hidden = true;
+        $("ti-preview").hidden = false;
+
+        $("ti-interpretation").textContent = meanings[meaning];
+
+        $("ti-stamp").hidden = !isFiled;
+        $("ti-edit").hidden = isFiled;
+        $("ti-file").hidden = isFiled;
+        $("ti-return").hidden = !isFiled;
+      }
+
+      function openReport() {
+        if (!complete()) return;
+
+        if (archived) {
+          showPreview(archived.meaning, true);
+        }
+
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+      }
+
+      function updateCompletion() {
+        if (!complete()) return;
+
+        finish.hidden = false;
+
+        finish.textContent = archived
+          ? "VIEW REPORT"
+          : "FINISH INSPECTION";
+
+        if (!announced && !archived) {
+          announced = true;
+          openReport();
+        }
+      }
+
+      window.TelescopeInspection = Object.freeze({
+        observe(name) {
+          const id = String(name).trim().toUpperCase();
+
+          if (!REQUIRED.includes(id) || seen.has(id)) {
+            return;
+          }
+
+          seen.add(id);
+
+          try {
+            sessionStorage.setItem(
+              PROGRESS_KEY,
+              JSON.stringify([...seen])
+            );
+          } catch {}
+
+          updateCompletion();
+        }
+      });
+
+      finish.addEventListener("click", openReport);
+
+      $("ti-close").addEventListener("click", () => {
+        if (!filing) dialog.close();
+      });
+
+      dialog.addEventListener("cancel", event => {
+        if (filing) event.preventDefault();
+      });
+
+      dialog.addEventListener("close", () => {
+        finish.focus();
+      });
+
+      form.addEventListener("change", () => {
+        const correct = choice("purpose") === "observe";
+
+        $("ti-question-two").hidden = !correct;
+
+        $("ti-feedback").textContent = correct
+          ? ""
+          : "Think about what the telescope brought into view. Try again.";
+
+        $("ti-review").disabled =
+          !correct || !meanings[choice("meaning")];
+      });
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+
+        if (
+          choice("purpose") !== "observe" ||
+          !meanings[choice("meaning")]
+        ) {
+          return;
+        }
+
+        showPreview(choice("meaning"));
+      });
+
+      $("ti-edit").addEventListener("click", () => {
+        $("ti-preview").hidden = true;
+        form.hidden = false;
+
+        form.querySelector(
+          'input[name="purpose"]:checked'
+        )?.focus();
+      });
+
+      $("ti-file").addEventListener("click", () => {
+        const meaning = choice("meaning");
+
+        if (
+          filing ||
+          archived ||
+          !complete() ||
+          choice("purpose") !== "observe" ||
+          !meanings[meaning]
+        ) {
+          return;
+        }
+
+        const report = {
+          id: "001",
+          object: "Telescope",
+          origin: "Earth",
+
+          observations: REQUIRED.map(
+            name => names[name] || name
+          ),
+
+          use: "Observing distant objects",
+          meaning,
+          interpretation: meanings[meaning],
+          status: "archived",
+          filedAt: new Date().toISOString()
+        };
+
+        try {
+          sessionStorage.setItem(
+            REPORT_KEY,
+            JSON.stringify(report)
+          );
+
+          sessionStorage.setItem(RETURN_KEY, "1");
+        } catch {
+          $("ti-save-message").textContent =
+            "The report could not be saved. Please try again.";
+
+          return;
+        }
+
+        archived = report;
+        filing = true;
+
+        $("ti-save-message").textContent =
+          "Report filed. Returning to the archive...";
+
+        $("ti-close").disabled = true;
+
+        showPreview(meaning, true);
+
+        finish.textContent = "VIEW REPORT";
+
+        setTimeout(() => {
+          window.location.assign(RETURN_URL);
+        }, 1400);
+      });
+
+      $("ti-return").addEventListener("click", () => {
+        window.location.assign(RETURN_URL);
+      });
 
       updateCompletion();
-    }
-  });
-
-  finish.addEventListener("click", openReport);
-
-  $("ti-close").addEventListener("click", () => {
-    if (!filing) dialog.close();
-  });
-
-  dialog.addEventListener("cancel", event => {
-    if (filing) event.preventDefault();
-  });
-
-  dialog.addEventListener("close", () => {
-    finish.focus();
-  });
-
-  // 第一题答对后出现第二题
-  form.addEventListener("change", () => {
-    const correct = choice("purpose") === "observe";
-
-    $("ti-question-two").hidden = !correct;
-
-    $("ti-feedback").textContent = correct
-      ? ""
-      : "Think about what the telescope brought into view. Try again.";
-
-    $("ti-review").disabled =
-      !correct || !meanings[choice("meaning")];
-  });
-
-  // 第二题的三个答案都可以进入预览
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-
-    if (
-      choice("purpose") !== "observe" ||
-      !meanings[choice("meaning")]
-    ) {
-      return;
-    }
-
-    showPreview(choice("meaning"));
-  });
-
-  $("ti-edit").addEventListener("click", () => {
-    $("ti-preview").hidden = true;
-    form.hidden = false;
-
-    form.querySelector(
-      'input[name="purpose"]:checked'
-    )?.focus();
-  });
-
-  // 保存档案、盖章、返回
-  $("ti-file").addEventListener("click", () => {
-    const meaning = choice("meaning");
-
-    if (
-      filing ||
-      archived ||
-      !complete() ||
-      choice("purpose") !== "observe" ||
-      !meanings[meaning]
-    ) {
-      return;
-    }
-
-    const report = {
-      id: "001",
-      object: "Telescope",
-      origin: "Earth",
-
-      observations: REQUIRED.map(
-        name => names[name] || name
-      ),
-
-      use: "Observing distant objects",
-      meaning,
-      interpretation: meanings[meaning],
-      status: "archived",
-      filedAt: new Date().toISOString()
-    };
-
-    try {
-      sessionStorage.setItem(
-        REPORT_KEY,
-        JSON.stringify(report)
-      );
-
-      sessionStorage.setItem(RETURN_KEY, "1");
-    } catch {
-      $("ti-save-message").textContent =
-        "The report could not be saved. Please try again.";
-
-      return;
-    }
-
-    archived = report;
-    filing = true;
-
-    $("ti-save-message").textContent =
-      "Report filed. Returning to the archive...";
-
-    $("ti-close").disabled = true;
-
-    showPreview(meaning, true);
-
-    finish.textContent = "VIEW REPORT";
-
-    // 留出时间看见印章，再返回
-    setTimeout(() => {
-      window.location.assign(RETURN_URL);
-    }, 1400);
-  });
-
-  $("ti-return").addEventListener("click", () => {
-    window.location.assign(RETURN_URL);
-  });
-
-  updateCompletion();
-})();
-</script>
-
+    })();
+  </script>
 </body>
 </html>

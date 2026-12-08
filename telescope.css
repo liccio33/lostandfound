@@ -1,16 +1,16 @@
-/* ===== 望远镜页面（和手机、八音盒同一个风格）=====
-   需要和 window.css 放在同一个文件夹里：两边小窗口的边框、标题栏、按钮用它的样式。
-   整个页面按一个 320×180 的"像素格子"来排版，telescope.html 里的小脚本会算出整数倍的 --px，
-   所以不管屏幕多大，像素点大小都一样，也不会出现滚动条。
-*/
-* { box-sizing: border-box; }
+/* ================= 页面基础 ================= */
 
-html, body {
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
   height: 100%;
   margin: 0;
-  overflow: hidden;               /* 不让页面滚动 */
-  background: #101010;
+  overflow: hidden;
 }
+
 body {
   display: grid;
   place-items: center;
@@ -19,21 +19,31 @@ body {
 
 .stage {
   --u: var(--px);
-  position: relative;
+
   width: calc(var(--u) * 320);
   height: calc(var(--u) * 180);
+
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.stage *, .stage *::before, .stage *::after { box-sizing: border-box; }
 
-/* ---------- 中间的镜头 ---------- */
+.stage *,
+.stage *::before,
+.stage *::after {
+  box-sizing: border-box;
+}
+
+/* ================= 中央镜头 ================= */
+
 .view {
   position: absolute;
+
   left: calc(var(--u) * 80);
   top: calc(var(--u) * 10);
-  width: calc(var(--u) * 160);      /* 画布 480 → 160 格，3 个画布像素正好是 1 格 */
+
+  width: calc(var(--u) * 160);
   height: calc(var(--u) * 160);
+
   overflow: hidden;
   cursor: crosshair;
   touch-action: none;
@@ -46,16 +56,11 @@ canvas {
   image-rendering: pixelated;
 }
 
+/* ================= 两侧窗口 ================= */
 
-/* ---------- 两边的小窗口 ---------- */
-.win.panel-left, .win.panel-right {
-  top: calc(var(--u) * 14);
-  --w: calc(var(--u) * 72);
-  --h: calc(var(--u) * 152);
+.win .win-title {
+  cursor: default;
 }
-.win.panel-left  { left: calc(var(--u) * 5); }
-.win.panel-right { left: calc(var(--u) * 243); }
-.win .win-title { cursor: default; }
 
 .win-content.panel {
   display: block;
@@ -63,34 +68,27 @@ canvas {
   overflow: hidden;
   background: #000;
 }
-#picture, #data {
+
+#picture,
+#data {
   display: block;
-  width: calc(var(--u) * 66);
-  height: calc(var(--u) * 128);
   image-rendering: pixelated;
 }
-#picture { cursor: default; touch-action: none; }
 
-/* 窗口保留原位置和大小，标题栏统一使用 1px 单位 */
+#picture {
+  cursor: default;
+  touch-action: none;
+}
+
 .win.panel-left,
 .win.panel-right {
   --u: 1px;
 
   top: calc(var(--px) * 14);
-
   --w: calc(var(--px) * 72);
   --h: calc(var(--px) * 152);
 }
 
-.win.panel-left {
-  left: calc(var(--px) * 5);
-}
-
-.win.panel-right {
-  left: calc(var(--px) * 243);
-}
-
-/* 与角色窗口相同的标题栏尺寸 */
 .win.panel-left .win-title,
 .win.panel-right .win-title {
   height: 18px;
@@ -110,7 +108,6 @@ canvas {
   height: 14px;
 }
 
-/* 内容画布适应窗口 */
 #picture,
 #data {
   width: 100%;
@@ -118,7 +115,8 @@ canvas {
   object-fit: contain;
 }
 
-/* 放大镜：左上 */
+/* ================= 图标位置 ================= */
+
 #picture-toggle {
   position: fixed;
   top: 28px;
@@ -127,7 +125,6 @@ canvas {
   bottom: auto;
 }
 
-/* 文件夹：右上 */
 #data-toggle {
   position: fixed;
   top: 160px;
@@ -136,7 +133,6 @@ canvas {
   bottom: auto;
 }
 
-/* 两个窗口初始收起 */
 .win.panel-left:not(.is-open),
 .win.panel-right:not(.is-open) {
   display: none;
@@ -147,7 +143,6 @@ canvas {
   display: flex;
 }
 
-/* 桌面像素图标 */
 .telescope-icon {
   position: fixed;
   top: 28px;
@@ -180,7 +175,8 @@ canvas {
   display: none;
 }
 
-/* 内容区根据自身宽度重新排版 */
+/* ================= 窗口内容 ================= */
+
 .win-content.responsive-panel {
   display: block;
 
@@ -199,8 +195,6 @@ canvas {
 
   container-type: inline-size;
 }
-
-/* ================= 图片窗口 ================= */
 
 .object-layout {
   display: grid;
@@ -222,7 +216,6 @@ canvas {
 
 .object-image {
   display: block;
-
   width: 100%;
   height: 100%;
 
@@ -313,101 +306,60 @@ canvas {
   color: #ccc;
 }
 
-/* 图片窗口变宽：图片和名字改为左右排列 */
 @container (min-width: 300px) {
   .object-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(100px, 0.7fr);
+    grid-template-columns:
+      minmax(0, 1fr) minmax(100px, 0.7fr);
   }
 }
 
-/* 信息窗口变宽：数字和简介改为左右排列 */
 @container (min-width: 420px) {
   .information-layout {
-    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns:
+      minmax(150px, 0.8fr) minmax(0, 1.2fr);
   }
 }
 
-/* 用内容区的宽高比决定排版 */
+/* ================= 图片排版 ================= */
+
 .win-content.responsive-panel:has(.object-layout) {
-  container-type: size;
-  padding: 16px;
   overflow: hidden;
 }
 
-/* 默认：竖窗口，上图下文字 */
 .responsive-panel .object-layout {
   position: relative;
-  display: grid;
-
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 12px;
-
-  width: 100%;
-  height: 100%;
   min-width: 0;
-  min-height: 0;
-
-  justify-items: center;
 }
 
-/* 图片区域承接剩余空间 */
 .responsive-panel .object-image-area {
-  position: relative;
   inset: auto;
 
-  display: grid;
-  place-items: center;
-
-  width: 100%;
-  height: 100%;
   min-width: 0;
   min-height: 0;
 
   border: 0;
   background: none;
-  aspect-ratio: auto;
-
-  container-type: size;
 }
 
-/* 图片连同边框保持正方形 */
 .responsive-panel .object-image {
-  display: block;
-
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
-
-  box-sizing: border-box;
-  border: 1px solid #777;
   background: #000;
-
-  object-fit: contain;
-  image-rendering: pixelated;
 }
 
-.responsive-panel .object-image[hidden] {
-  display: none;
-}
-
-/* 文字模块 */
 .responsive-panel .object-caption {
-  position: static;
   width: 100%;
   min-width: 0;
-
   padding: 0;
+
   background: none;
   overflow-wrap: anywhere;
 }
 
-/* 横窗口：左图右文字 */
 @container (min-aspect-ratio: 1/1) {
   .responsive-panel .object-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 0.7fr);
 
-    align-items: center;
+    grid-template-rows: minmax(0, 1fr);
     gap: 16px;
   }
 
@@ -417,54 +369,44 @@ canvas {
   }
 }
 
-/* 图片框固定从左上角开始排列 */
-.responsive-panel .object-layout {
-  justify-items: start;
-  align-items: start;
-}
-
 .responsive-panel .object-image-area {
   place-items: start;
 }
 
-/* 横向排列时也保持顶部对齐 */
 @container (min-aspect-ratio: 1/1) {
   .responsive-panel .object-layout {
     align-items: start;
   }
 }
 
-/* 搜索状态：左上角的正方形扫描框 */
+/* ================= 扫描动画 ================= */
+
 .object-layout.is-scanning .object-image-area::before {
   content: "";
   position: absolute;
+
   left: 0;
   top: 0;
-
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
 
   box-sizing: border-box;
   border: 1px solid #777;
 
   background-color: #000;
+
   background-image: radial-gradient(
     #555 1px,
     transparent 1px
   );
-  background-size: 12px 12px;
 
+  background-size: 12px 12px;
   pointer-events: none;
 }
 
-/* 上下移动的扫描线 */
 .object-layout.is-scanning .object-image-area::after {
   content: "";
   position: absolute;
-  left: 1px;
-  top: 1px;
 
-  width: calc(min(100cqw, 100cqh) - 2px);
+  top: 1px;
   height: 2px;
 
   background: #ccc;
@@ -483,7 +425,8 @@ canvas {
   }
 }
 
-/* 内容超出窗口高度时可以向下滚动 */
+/* 内容超出时滚动，图片尺寸跟随宽度 */
+
 .win-content.responsive-panel:has(.object-layout) {
   container-type: inline-size;
 
@@ -495,22 +438,21 @@ canvas {
   scrollbar-color: #888 #111;
 }
 
-/* 默认上下排列，高度由内容自然撑开 */
 .responsive-panel .object-layout {
   display: grid;
+
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
 
   width: 100%;
   height: auto;
   min-height: 0;
-  gap: 12px;
 
+  gap: 12px;
   align-items: start;
   justify-items: start;
 }
 
-/* 正方形尺寸只跟随宽度 */
 .responsive-panel .object-image-area {
   position: relative;
   display: block;
@@ -522,7 +464,6 @@ canvas {
   container-type: normal;
 }
 
-/* 图片填满正方形，完整显示 */
 .responsive-panel .object-image {
   display: block;
 
@@ -546,7 +487,6 @@ canvas {
   overflow: visible;
 }
 
-/* 扫描框也跟随正方形区域 */
 .object-layout.is-scanning .object-image-area::before {
   inset: 0;
   width: 100%;
@@ -569,16 +509,18 @@ canvas {
   }
 }
 
-/* 窗口较宽时，图片和文字左右排列 */
 @container (min-width: 300px) {
   .responsive-panel .object-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 0.7fr);
+
     grid-template-rows: auto;
     gap: 16px;
   }
 }
 
-/* 默认竖窗口：上图下文字 */
+/* 最终排版由 JS 添加的 is-landscape 决定 */
+
 .win.panel-left .responsive-panel .object-layout {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -588,52 +530,53 @@ canvas {
   gap: 12px;
 }
 
-/* 横窗口：左图右文字 */
 .win.panel-left.is-landscape .responsive-panel .object-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 0.7fr);
+
   grid-template-rows: auto;
   gap: 16px;
 }
 
-/* 图片窗口 */
+/* ================= 窗口大小和位置 ================= */
+
 .win.panel-left {
   --w: 270px;
   --h: 370px;
 }
 
-/* 数据窗口 */
 .win.panel-right {
   --w: 240px;
   --h: 420px;
 }
 
-/* 图片窗口 */
 .win.panel-left {
   left: -30px;
   top: 50px;
 }
 
-/* 数据窗口 */
 .win.panel-right {
   left: auto;
   right: -15px;
   top: 200px;
 }
 
-/* 页面底色 */
+/* ================= 星空背景层 ================= */
+
 html,
 body {
   background: #000;
 }
 
-/* 星空背景 */
 #telescope-background {
   position: fixed;
+
   top: 0;
   left: 0;
   z-index: 0;
 
   display: block;
+
   max-width: none;
   max-height: none;
 
@@ -641,9 +584,382 @@ body {
   image-rendering: pixelated;
 }
 
-/* 望远镜和窗口显示在背景上方 */
 .stage {
   position: relative;
   z-index: 1;
   background: transparent;
+}
+
+/* ================= 报告颜色 ================= */
+
+#ti-report .ti-sheet {
+  background: #e2e2e2 !important;
+  color: #111 !important;
+}
+
+#ti-report label {
+  color: #111 !important;
+}
+
+#ti-report label:has(input:checked) {
+  background: #ccc !important;
+  color: #111 !important;
+}
+
+#ti-report dt,
+#ti-report .ti-note {
+  color: #555 !important;
+}
+
+#ti-report #ti-stamp {
+  color: #333 !important;
+  border-color: #333 !important;
+
+  box-shadow:
+    inset 0 0 0 2px #e2e2e2,
+    inset 0 0 0 4px #333 !important;
+}
+
+/* ================= 报告基础控件 ================= */
+
+#ti-finish,
+#ti-report {
+  font-family: "Press Start 2P", "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.9;
+  color: #111;
+}
+
+#ti-finish,
+#ti-report button {
+  padding: 9px 13px;
+
+  border: 2px solid;
+  border-color: #fff #444 #444 #fff;
+
+  background: #c0c0c0;
+  color: #111;
+
+  font: inherit;
+  cursor: pointer;
+}
+
+#ti-finish:active,
+#ti-report button:active:not(:disabled) {
+  border-color: #444 #fff #fff #444;
+}
+
+#ti-finish {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 80;
+}
+
+#ti-report {
+  max-height: 86vh;
+  box-sizing: border-box;
+  border-color: #eee #444 #444 #eee;
+}
+
+#ti-report::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+#ti-report *,
+#ti-report *::before,
+#ti-report *::after {
+  box-sizing: border-box;
+}
+
+#ti-report [hidden],
+#ti-finish[hidden] {
+  display: none !important;
+}
+
+#ti-report .ti-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#ti-report .ti-sheet {
+  border-color: #666 #fff #fff #666;
+}
+
+#ti-report h2 {
+  margin: 0 0 18px;
+}
+
+#ti-report dl {
+  margin: 0;
+}
+
+#ti-report dt {
+  margin-top: 12px;
+  color: #555;
+}
+
+#ti-report dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+#ti-report fieldset {
+  min-width: 0;
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+#ti-report legend {
+  margin-bottom: 12px;
+}
+
+#ti-report label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  margin: 0 0 9px;
+  padding: 9px;
+
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+#ti-report input[type="radio"] {
+  appearance: none;
+  flex: 0 0 12px;
+
+  width: 12px;
+  height: 12px;
+  margin: 4px 0 0;
+
+  border: 2px solid #333;
+  border-radius: 0;
+}
+
+#ti-report :focus-visible,
+#ti-finish:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+#ti-report .ti-note {
+  color: #555;
+  font-size: 10px;
+}
+
+#ti-report #ti-feedback {
+  min-height: 2em;
+}
+
+#ti-report .ti-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+
+  gap: 10px;
+  margin-top: 20px;
+}
+
+#ti-report button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#ti-report .ti-answer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 2px solid #aaa;
+}
+
+#ti-report #ti-stamp {
+  margin-top: 24px;
+  padding: 12px 8px;
+
+  border: 3px solid #333;
+
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  #ti-finish {
+    right: 14px;
+    bottom: 14px;
+    font-size: 9px;
+  }
+}
+
+/* ================= 报告窗口外框 ================= */
+
+#ti-report {
+  --u: 1px;
+
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  transform: none;
+
+  width: min(660px, calc(100vw - 32px));
+  height: fit-content;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-height: 86vh;
+  max-height: 86svh;
+
+  padding: 1px;
+  border: 0;
+  border-radius: 0;
+
+  background: var(--face);
+  box-shadow: var(--frame);
+
+  flex-direction: column;
+
+  overflow: hidden;
+  resize: none;
+
+  font-family: var(--font);
+  font-size: 11px;
+  line-height: 1.9;
+}
+
+#ti-report:not([open]) {
+  display: none;
+}
+
+#ti-report[open] {
+  display: flex;
+}
+
+/* 标题栏 */
+
+#ti-report .ti-bar {
+  flex: none;
+  gap: 0;
+
+  height: 18px;
+  min-height: 18px;
+  padding: 2px 2px 2px 3px;
+
+  background: #808080;
+  color: #c0c0c0;
+
+  font-size: 8px;
+  line-height: 1;
+}
+
+#ti-report .ti-bar .win-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+}
+
+#ti-report .ti-bar .win-name {
+  text-shadow: none;
+}
+
+#ti-report #ti-close {
+  width: 16px;
+  height: 14px;
+
+  min-width: 0;
+  padding: 0;
+  border: 0;
+
+  color: #000;
+  background: var(--face);
+  box-shadow: var(--raised);
+
+  font-size: 0;
+  line-height: 1;
+}
+
+#ti-report #ti-close:active:not(:disabled) {
+  box-shadow: var(--pressed);
+}
+
+/* 内容区 */
+
+#ti-report .ti-sheet {
+  flex: 1;
+  min-height: 0;
+
+  margin: 2px;
+  padding: 20px;
+
+  border: 0;
+  border-radius: 0;
+
+  box-shadow: var(--sunken);
+
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #aaa #222;
+}
+
+#ti-report h2 {
+  font-size: 12px;
+  line-height: 2;
+}
+
+#ti-report label {
+  background: transparent;
+  border-color: transparent;
+}
+
+#ti-report label:has(input:checked) {
+  border-color: #808080;
+}
+
+#ti-report input[type="radio"] {
+  border-color: #aaa;
+  background: #000;
+}
+
+#ti-report input[type="radio"]:checked {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #000;
+}
+
+/* 操作按钮 */
+
+#ti-report .ti-actions button {
+  padding: 10px 12px;
+
+  border: 0;
+  border-radius: 0;
+
+  color: #000;
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+
+#ti-report .ti-actions button:active:not(:disabled) {
+  box-shadow: var(--pressed);
+}
+
+#ti-report .ti-answer {
+  border-top-color: #555;
+}
+
+#ti-report :focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  #ti-report {
+    font-size: 10px;
+  }
+
+  #ti-report .ti-sheet {
+    margin: 2px;
+    padding: 14px;
+  }
 }
