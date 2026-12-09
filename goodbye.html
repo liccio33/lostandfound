@@ -528,60 +528,11 @@ gl_FragColor = vec4(vec3(visible), 1.0);
     }
   })();
   </script>
+<script src="./bgm.js"></script>
 <script>
 (() => {
-  let saved = null;
-
-  try {
-    saved = JSON.parse(
-      sessionStorage.getItem("lf:ending:music-handoff") || "null"
-    );
-  } catch (_) {}
-
-  let music = window.parent.LostAndFoundBGM
-    || window.LostAndFoundBGM;
-
-  // 外层播放器还在：直接继续，不修改播放位置
-  if (music) {
-    music.play().catch(() => {});
-    return;
-  }
-
-  // 如果发生整页跳转，就从刚才记录的位置继续
-  if (!saved || !saved.src) {
-    console.warn("没有收到结尾音乐，请从 starfield4 的 FILE 进入。");
-    return;
-  }
-
-  music = new Audio();
-  window.LostAndFoundBGM = music;
-
-  music.loop = saved.loop !== false;
-  music.muted = Boolean(saved.muted);
-
-  music.volume = Number.isFinite(saved.volume)
-    ? Math.max(0, Math.min(1, saved.volume))
-    : 0.18;
-
-  function resumeMusic() {
-    music.play().catch(() => {});
-  }
-
-  music.addEventListener("loadedmetadata", () => {
-    if (Number.isFinite(saved.time) && saved.time >= 0) {
-      music.currentTime =
-        Number.isFinite(music.duration) && music.duration > 0
-          ? saved.time % music.duration
-          : saved.time;
-    }
-
-    resumeMusic();
-  }, { once: true });
-
-  music.src = saved.src;
-
-  document.addEventListener("click", resumeMusic);
-  document.addEventListener("keydown", resumeMusic);
+  const music = window.parent.LostAndFoundBGM || window.LostAndFoundBGM;
+  music?.useTrack?.("ending");
 })();
 </script>
 </body>

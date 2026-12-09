@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const VOLUME = 0.30;       // 音量：0～1
+  const VOLUME = 0.06;       // 音量：0～1
   const INTERVAL = 0.075;    // 音节间隔，越小越密
   const MANAGER_RATE = 1.05; // 越大越尖，1 为参考原音高
   const ALIEN_RATE = 0.84;

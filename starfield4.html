@@ -293,42 +293,44 @@ setTimeout(() => {
     } catch (_) {}
   }
 
-  window.location.assign("./goodbye.html");
+  // 让 goodbye 继续使用当前播放器
+if (music) {
+  window.LostAndFoundBGM = music;
+}
+
+if (!document.getElementById("goodbye-screen")) {
+  const screen = document.createElement("iframe");
+
+  screen.id = "goodbye-screen";
+  screen.title = "Goodbye";
+  screen.src = "./goodbye.html";
+  screen.allow = "autoplay; fullscreen";
+
+  screen.style.cssText = `
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+    z-index: 2147483647;
+  `;
+
+  document.body.appendChild(screen);
+  screen.focus();
+}
 }, 1200);
       });
     })();
   </script>
   <script src="./bgm.js"></script>
 
+
 <script>
 (() => {
-  const music = window.parent.LostAndFoundBGM;
-
-  if (!music) {
-    console.warn("请从 index.html 进入游戏。");
-    return;
-  }
-
-  const endingTrack = new URL(
-    "assets/M.A.D.E.S - Into The Sun (Original Mix).mp3",
-    document.baseURI
-  ).href;
-
-  if (music.src === endingTrack) return;
-
-  music.pause();
-  music.dataset.progressKey = "lf:bgm:into-the-sun:time";
-
-  music.addEventListener("loadedmetadata", () => {
-    music.currentTime = 0;
-  }, { once: true });
-
-  music.src = endingTrack;
-  music.loop = true;
-
-  music.play().catch(error => {
-    console.warn("结尾音乐暂未开始播放：", error);
-  });
+  const music = window.parent.LostAndFoundBGM || window.LostAndFoundBGM;
+  music?.useTrack?.("ending");
 })();
 </script>
 <script src="./character-voice.js" defer></script>
