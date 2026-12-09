@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost &amp; Found — Goodbye</title>
+  <link rel="stylesheet" href="starfield.css">
+  <style>
+    html, body {
+      width: 100%; height: 100%; margin: 0;
+      overflow: hidden; background: #000;
+    }
+    #goodbye-tunnel {
+      position: fixed; inset: 0;
+      display: block; width: 100%; height: 100%;
+      image-rendering: pixelated;
+      opacity: 0; transition: opacity 600ms linear;
+      pointer-events: none; z-index: 1;
+    }
+    #goodbye-message {
+      position: fixed; inset: 0; z-index: 2;
+      display: grid; place-items: center;
+      padding: 24px; box-sizing: border-box;
+      color: #ddd; background: transparent;
+      font: 11px/2 "Press Start 2P", "Courier New", monospace;
+      text-align: center;
+      opacity: 0; transition: opacity 1200ms linear;
+    }
+    #goodbye-message[hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      #goodbye-tunnel, #goodbye-message { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="goodbye-tunnel" aria-hidden="true"></canvas>
+  <div id="goodbye-message" role="status" tabindex="-1" hidden>
+    ARCHIVING COMPLETE
+  </div>
+  <script>
+  (() => {
+    "use strict";
+    const canvas = document.getElementById("goodbye-tunnel");
+    const message = document.getElementById("goodbye-message");
+
+    // 与开场一致；这里的参数只影响结尾。
+    const DOT_SIZE = 2;
+    const DOT_SPACING = 6;
+    const SPEED = 3;
+    const DURATION = 4800;
+    const BRIGHTNESS = 2.1;
+
+    let finished = false;
+    let resizeHandler = null;
+    let animationFrame = 0;
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(animationFrame);
+      if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+      canvas.style.opacity = "0";
+      message.hidden = false;
+      void message.offsetWidth;
+      requestAnimationFrame(() => {
+        message.style.opacity = "1";
+        message.focus({ preventScroll: true });
+      });
+    }
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+
+    const gl = canvas.getContext("webgl", {
+      alpha: false, antialias: false, depth: false, stencil: false
+    });
+
+    if (!gl) {
+      finish();
+      return;
+    }
+
+    try {
+  const vertexSource = `
+    attribute vec2 a_position;
+
+    void main() {
+      gl_Position = vec4(a_position, 0.0, 1.0);
+    }
+  `;
+
+const fragmentSource = `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
+
+  uniform vec2 u_resolution;
+  uniform float u_time;
+  uniform float u_spacing;
+  uniform float u_dotSize;
+  uniform float u_brightness;
+
+  // ============ 外观参数 ============
+
+  const float RING_DENSITY = 3.8;   // 越大，圆环越密
+  const float RING_STRENGTH = 0.65; // 圆环亮度
+
+  const float LINE_COUNT = 9.0;     // 纵向纹路数量
+  const float LINE_STRENGTH = 0.38; // 纵向纹路亮度
+
+  // ==================================
+
+  vec2 centreAt(float z) {
+    return vec2(
+      0.46 * sin(z * 0.24)
+        + 0.19 * sin(z * 0.57),
+
+      0.38 * cos(z * 0.21)
+        + 0.12 * sin(z * 0.43)
+    );
+  }
+
+  // 洞壁、圆环、纵向纹路共用的坐标。
+  vec2 wallCoordinates(vec3 p) {
+    vec2 local = p.xy - centreAt(p.z);
+
+    float angle = atan(local.y, local.x);
+
+    float foldAngle =
+      angle
+      + p.z * 0.14
+      + 0.24 * sin(p.z * 0.36);
+
+    return vec2(foldAngle, p.z);
+  }
+
+float ringPhase(vec2 coordinates) {
+  float angle = coordinates.x;
+  float z = coordinates.y;
+
+  // 流动幅度：越大，环纹自身的变形越明显。
+  float flowAmount = 0.22;
+
+  // 流动速度：越大，轮廓变化越快。
+  float flowSpeed = 0.65;
+
+  float time = u_time * flowSpeed;
+
+  // 沿环的不同位置错开变化，产生局部流动。
+  float flowingAngle =
+    angle
+    + flowAmount * sin(
+      angle * 2.0 + z * 0.38 - time
+    )
+    + flowAmount * 0.45 * sin(
+      angle * 3.0 - z * 0.27 + time * 0.73
+    );
+
+  // 环纹向外展开的同时，轮廓缓慢起伏。
+  return
+    z * RING_DENSITY
+    + 0.75 * sin(flowingAngle * 3.0)
+    + 0.32 * sin(
+      flowingAngle * 1.0 + z * 0.23
+    )
+    + 0.16 * sin(
+      angle * 4.0 + z * 0.46 - time * 0.85
+    );
+}
+
+  float wallDistance(vec3 p) {
+    vec2 local = p.xy - centreAt(p.z);
+    vec2 coordinates = wallCoordinates(p);
+
+    float angle = coordinates.x;
+    float z = coordinates.y;
+
+    float radius =
+      1.28
+      + 0.10 * sin(angle * 3.0 + z * 0.72)
+      + 0.04 * sin(angle * 5.0 - z * 0.47)
+      + 0.025 * cos(angle * 2.0 + z * 1.48);
+
+    // 环纹同时带有轻微的实体起伏。
+    radius += 0.045 * cos(ringPhase(coordinates));
+
+    return radius - length(local);
+  }
+
+  vec3 wallNormal(vec3 p) {
+    float epsilon = 0.004;
+    float base = wallDistance(p);
+
+    return normalize(vec3(
+      wallDistance(p + vec3(epsilon, 0.0, 0.0)) - base,
+      wallDistance(p + vec3(0.0, epsilon, 0.0)) - base,
+      wallDistance(p + vec3(0.0, 0.0, epsilon)) - base
+    ));
+  }
+
+  float tunnelLight(vec2 screen, float travel) {
+    float roll = 0.065 * sin(travel * 0.36);
+
+    float c = cos(roll);
+    float s = sin(roll);
+
+    screen = vec2(
+      screen.x * c - screen.y * s,
+      screen.x * s + screen.y * c
+    );
+
+    vec2 cameraCentre = centreAt(travel);
+    vec3 origin = vec3(cameraCentre, travel);
+
+    vec2 tangent =
+      (centreAt(travel + 0.35) - cameraCentre) / 0.35;
+
+    vec3 ray = vec3(screen, 1.15);
+    ray.xy += tangent * ray.z;
+    ray = normalize(ray);
+
+    float distanceAlongRay = 0.025;
+
+    for (int i = 0; i < 120; i++) {
+      vec3 samplePoint =
+        origin + ray * distanceAlongRay;
+
+      float gap = wallDistance(samplePoint);
+
+      if (gap < 0.004 || distanceAlongRay > 40.0) {
+        break;
+      }
+
+      distanceAlongRay += max(0.003, gap * 0.30);
+    }
+
+    vec3 point = origin + ray * distanceAlongRay;
+
+    if (
+      distanceAlongRay > 40.0 ||
+      wallDistance(point) > 0.035
+    ) {
+      return 0.0;
+    }
+
+    vec2 coordinates = wallCoordinates(point);
+
+    float angle = coordinates.x;
+    float z = coordinates.y;
+
+    vec3 normal = wallNormal(point);
+    vec3 lamp = origin + vec3(-0.35, 0.55, 0.3);
+
+    float diffuse = max(
+      dot(normal, normalize(lamp - point)),
+      0.0
+    );
+
+    // ---------- 向外展开的不规则圆环 ----------
+
+    // 环纹固定在洞壁上，摄像机前进时自然向外展开。
+    float ringWave =
+      0.5 + 0.5 * cos(ringPhase(coordinates));
+
+    float rings = smoothstep(
+      0.68,
+      0.98,
+      ringWave
+    );
+
+    // 各段环纹亮度不同，避免整圈同时发亮。
+    float ringVariation =
+      0.55 + 0.45 * sin(
+        angle * 2.0
+        - z * 0.63
+        + 0.7 * sin(angle * 3.0 + z * 0.31)
+      );
+
+    rings *= 0.35 + 0.65 * ringVariation;
+
+    // ---------- 沿洞壁延伸的纵向纹路 ----------
+
+    float linePhase =
+      angle * LINE_COUNT
+      + 0.45 * sin(angle * 3.0 + z * 0.30);
+
+    float lineWave =
+      0.5 + 0.5 * cos(linePhase);
+
+    float lines = smoothstep(
+      0.90,
+      0.995,
+      lineWave
+    );
+
+    // 线条有强弱、断续，但整体仍连接深处与外围。
+    float lineVariation =
+      0.5 + 0.5 * sin(
+        z * 1.15
+        + angle * 4.0
+        + sin(z * 0.42)
+      );
+
+    lines *= 0.25 + 0.75 * lineVariation;
+
+    // ---------- 洞壁的大块明暗 ----------
+
+    float patches =
+      0.5 + 0.5 * sin(
+        z * 1.35
+        + angle * 2.0
+        + 1.1 * sin(angle * 3.0 - z * 0.52)
+      );
+
+    patches = smoothstep(0.0, 1.0, patches);
+
+    float surface =
+      0.035
+      + 0.28 * patches * patches
+      + RING_STRENGTH * rings
+      + LINE_STRENGTH * lines;
+
+    // 保留结构纹路，同时让凹凸影响受光。
+    float light =
+      surface * (0.30 + 0.70 * diffuse);
+
+    // 深处逐渐变暗，留下小洞口。
+    light *= exp(-distanceAlongRay * 0.060);
+
+    return clamp(
+      (light - 0.018) * u_brightness,
+      0.0,
+      1.0
+    );
+  }
+
+  void main() {
+    // 屏幕上的点阵位置始终固定。
+    vec2 cell = floor(
+      gl_FragCoord.xy / u_spacing
+    );
+
+    vec2 positionInCell = mod(
+      gl_FragCoord.xy,
+      u_spacing
+    );
+
+    if (
+      positionInCell.x >= u_dotSize ||
+      positionInCell.y >= u_dotSize
+    ) {
+      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+      return;
+    }
+
+    vec2 samplePosition =
+      cell * u_spacing + vec2(u_dotSize * 0.5);
+
+    vec2 screen =
+      (samplePosition - u_resolution * 0.5)
+      / (min(u_resolution.x, u_resolution.y) * 0.5);
+
+float light = tunnelLight(screen, u_time);
+
+// 每个固定点有自己的固定阈值。
+// 不随时间随机变化，避免整屏噪点乱闪。
+float threshold = fract(
+  52.9829189 * fract(
+    dot(cell, vec2(0.06711056, 0.00583715))
+  )
+);
+
+threshold = 0.015 + threshold * 0.97;
+
+// 只输出纯白或纯黑。
+// 亮度通过白点出现的疏密来表现。
+float visible = step(threshold, light);
+
+gl_FragColor = vec4(vec3(visible), 1.0);
+  }
+`;
+
+  function compileShader(type, source) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+
+    return shader;
+  }
+
+  const vertexShader = compileShader(
+    gl.VERTEX_SHADER,
+    vertexSource
+  );
+
+  const fragmentShader = compileShader(
+    gl.FRAGMENT_SHADER,
+    fragmentSource
+  );
+
+  if (!vertexShader || !fragmentShader) throw new Error("Tunnel shader unavailable");
+
+  const program = gl.createProgram();
+  if (!program) throw new Error("Tunnel program unavailable");
+
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program) || "Tunnel link failed");
+  }
+
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([
+      -1, -1,
+       1, -1,
+      -1,  1,
+      -1,  1,
+       1, -1,
+       1,  1
+    ]),
+    gl.STATIC_DRAW
+  );
+
+  const positionLocation = gl.getAttribLocation(
+    program,
+    "a_position"
+  );
+
+  gl.enableVertexAttribArray(positionLocation);
+
+  gl.vertexAttribPointer(
+    positionLocation,
+    2,
+    gl.FLOAT,
+    false,
+    0,
+    0
+  );
+
+  const uniforms = {
+    resolution: gl.getUniformLocation(program, "u_resolution"),
+    time: gl.getUniformLocation(program, "u_time"),
+    spacing: gl.getUniformLocation(program, "u_spacing"),
+    dotSize: gl.getUniformLocation(program, "u_dotSize"),
+    brightness: gl.getUniformLocation(program, "u_brightness")
+  };
+
+
+    function resizeTunnel() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+      canvas.style.width = `${innerWidth}px`;
+      canvas.style.height = `${innerHeight}px`;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(program);
+      const dotSize = Math.max(1, Math.round(DOT_SIZE * dpr));
+      const spacing = Math.max(dotSize + 1, Math.round(DOT_SPACING * dpr));
+      gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+      gl.uniform1f(uniforms.spacing, spacing);
+      gl.uniform1f(uniforms.dotSize, dotSize);
+      gl.uniform1f(uniforms.brightness, BRIGHTNESS);
+    }
+
+    function renderTunnel(seconds) {
+      const travel = SPEED * (seconds + 0.045 * seconds * seconds);
+      gl.uniform1f(uniforms.time, travel);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    resizeHandler = resizeTunnel;
+    window.addEventListener("resize", resizeHandler);
+    canvas.addEventListener("webglcontextlost", finish);
+    window.addEventListener("pagehide", () => {
+      cancelAnimationFrame(animationFrame);
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && !finished) finish();
+    });
+
+    resizeTunnel();
+    renderTunnel(DURATION / 1000);
+    void canvas.offsetWidth;
+    canvas.style.opacity = "1";
+
+    const startedAt = performance.now();
+
+    function animate(now) {
+      if (finished) return;
+      if (gl.isContextLost()) { finish(); return; }
+      const elapsed = Math.min(Math.max(0, now - startedAt), DURATION);
+
+      // 沿开场的时间轴反向移动，镜头往外退出。
+      const secondsLeft = (DURATION - elapsed) / 1000;
+      renderTunnel(secondsLeft);
+
+      if (elapsed >= DURATION) {
+        finish();
+        return;
+      }
+      animationFrame = requestAnimationFrame(animate);
+    }
+
+    animationFrame = requestAnimationFrame(animate);
+    } catch (error) {
+      console.warn("Goodbye tunnel unavailable:", error);
+      finish();
+    }
+  })();
+  </script>
+<script>
+(() => {
+  const track = new URL(
+    "assets/M.A.D.E.S - Into The Sun (Original Mix).mp3",
+    document.baseURI
+  ).href;
+
+  const progressKey = "lf:bgm:into-the-sun:time";
+
+  // 优先沿用外层正在播放的音乐
+  let music = window.parent.LostAndFoundBGM
+    || window.LostAndFoundBGM;
+
+  if (!music) {
+    music = new Audio();
+    music.volume = 0.18;
+    window.LostAndFoundBGM = music;
+  }
+
+  // 已经是结尾音乐：不换文件、不重置进度
+  if (music.src !== track) {
+    let savedTime = 0;
+
+    try {
+      const value = Number(sessionStorage.getItem(progressKey));
+
+      if (Number.isFinite(value) && value > 0) {
+        savedTime = value;
+      }
+    } catch (_) {}
+
+    music.pause();
+    music.dataset.progressKey = progressKey;
+
+    music.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(music.duration) && music.duration > 0) {
+        music.currentTime = savedTime % music.duration;
+      }
+    }, { once: true });
+
+    music.src = track;
+  }
+
+  music.loop = true;
+
+  function resumeMusic() {
+    music.play().catch(() => {});
+  }
+
+  resumeMusic();
+  document.addEventListener("click", resumeMusic);
+  document.addEventListener("keydown", resumeMusic);
+})();
+</script>
+</body>
+</html>

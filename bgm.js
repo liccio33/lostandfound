@@ -14,7 +14,7 @@
   const STORAGE_KEY = "lf:bgm:sunflower:time";
 
   audio.loop = true;
-  audio.volume = 0.5; // 音量：0～1
+  audio.volume = 0.2; // 音量：0～1
   audio.preload = "auto";
 
   let savedTime = 0;
@@ -27,11 +27,20 @@
     }
   } catch (_) {}
 
-  function play() {
-    audio.play().catch(() => {
-      // 浏览器禁止自动播放时，等待玩家点击
-    });
-  }
+function play() {
+  audio.play().catch((error) => {
+    console.error("背景音乐播放失败：", error);
+    console.log("音乐地址：", audio.src);
+  });
+}
+
+audio.addEventListener("error", () => {
+  console.error(
+    "背景音乐文件加载失败：",
+    audio.src,
+    audio.error
+  );
+});
 
   function save() {
     if (
@@ -42,10 +51,10 @@
     }
 
     try {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        String(audio.currentTime)
-      );
+sessionStorage.setItem(
+  audio.dataset.progressKey || STORAGE_KEY,
+  String(audio.currentTime)
+);
     } catch (_) {}
   }
 

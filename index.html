@@ -1267,7 +1267,7 @@ gl_FragColor = vec4(vec3(visible), 1.0);
 
     if (elapsed >= DURATION) {
       running = false;
-      location.assign(NEXT_PAGE);
+      openGamePage(NEXT_PAGE);
       return;
     }
 
@@ -1290,7 +1290,7 @@ gl_FragColor = vec4(vec3(visible), 1.0);
   if (running) return;
 
   if (reducedMotion.matches) {
-    location.assign(NEXT_PAGE);
+    openGamePage(NEXT_PAGE);
     return;
   }
 
@@ -1361,7 +1361,7 @@ gl_FragColor = vec4(vec3(visible), 1.0);
     if (!running) return;
 
     cancelAnimationFrame(animationFrame);
-    location.assign(NEXT_PAGE);
+    openGamePage(NEXT_PAGE);
   });
 
   // 从下一页后退回来时恢复首页。
@@ -1378,6 +1378,35 @@ gl_FragColor = vec4(vec3(visible), 1.0);
     overlay.setAttribute("aria-hidden", "true");
   });
 })();
+</script>
+<script>
+  function openGamePage(url) {
+    if (document.getElementById("game-screen")) return;
+
+    const game = document.createElement("iframe");
+
+    game.id = "game-screen";
+    game.title = "Lost and Found";
+    game.allow = "autoplay; fullscreen";
+
+    Object.assign(game.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      border: "0",
+      display: "block",
+      background: "#000",
+      zIndex: "2147483647"
+    });
+
+    game.addEventListener("load", () => {
+      game.focus();
+    });
+
+    game.src = url;
+    document.body.appendChild(game);
+  }
 </script>
 </body>
 </html>

@@ -274,15 +274,44 @@
         archive.classList.add("is-filed");
         status.textContent = "ARCHIVING COMPLETE";
 
-        setTimeout(() => {
-          curtain.hidden = false;
-
-          requestAnimationFrame(() => {
-            curtain.classList.add("is-visible");
-          });
-        }, 1200);
+setTimeout(() => {
+  window.location.assign("./goodbye.html");
+}, 1200);
       });
     })();
   </script>
+  <script src="./bgm.js"></script>
+
+<script>
+(() => {
+  const music = window.parent.LostAndFoundBGM;
+
+  if (!music) {
+    console.warn("请从 index.html 进入游戏。");
+    return;
+  }
+
+  const endingTrack = new URL(
+    "assets/M.A.D.E.S - Into The Sun (Original Mix).mp3",
+    document.baseURI
+  ).href;
+
+  if (music.src === endingTrack) return;
+
+  music.pause();
+  music.dataset.progressKey = "lf:bgm:into-the-sun:time";
+
+  music.addEventListener("loadedmetadata", () => {
+    music.currentTime = 0;
+  }, { once: true });
+
+  music.src = endingTrack;
+  music.loop = true;
+
+  music.play().catch(error => {
+    console.warn("结尾音乐暂未开始播放：", error);
+  });
+})();
+</script>
 </body>
 </html>
