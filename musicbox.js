@@ -117,7 +117,7 @@
       audio = new (window.AudioContext || window.webkitAudioContext)();
       const comp = audio.createDynamicsCompressor();
       master = audio.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = 0.2;
       master.connect(comp).connect(audio.destination);
     }
     if (audio.state === "suspended") audio.resume();

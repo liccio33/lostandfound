@@ -489,3 +489,38 @@ body #mr-finish[hidden],
     padding: 14px;
   }
 }
+
+/* 右侧的像素乐谱图标 */
+#btn-demo.mb-score-icon {
+  position: fixed;
+  top: 160px;
+  right: 28px;
+  left: auto;
+  bottom: auto;
+  z-index: 60;
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#btn-demo.mb-score-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#btn-demo.mb-score-icon:active svg {
+  transform: translate(3px, 3px);
+}
+
+#btn-demo.mb-score-icon[hidden] {
+  display: none !important;
+}
