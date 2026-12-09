@@ -573,6 +573,44 @@
     })();
   </script>
 
+<div
+  id="ti-progress"
+  role="group"
+  aria-label="Inspection progress"
+>
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 1: incomplete"
+    ></span>
+  </span>
+
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 2: incomplete"
+    ></span>
+  </span>
+
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 3: incomplete"
+    ></span>
+  </span>
+
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 4: incomplete"
+    ></span>
+  </span>
+</div>
+
   <!-- 完成观察后出现 -->
   <button id="ti-finish" type="button" hidden>
     FINISH INSPECTION
@@ -770,7 +808,6 @@
         REQUIRED.forEach(name => seen.add(name));
       }
 
-      let announced = false;
       let filing = false;
 
       const $ = id => document.getElementById(id);
@@ -816,19 +853,30 @@
       }
 
       function updateCompletion() {
-        if (!complete()) return;
+  const completedCount = REQUIRED.filter(
+    name => seen.has(name)
+  ).length;
 
-        finish.hidden = false;
+  document
+    .querySelectorAll("#ti-progress .inspection-light")
+    .forEach((light, index) => {
+      const done = index < completedCount;
 
-        finish.textContent = archived
-          ? "VIEW REPORT"
-          : "FINISH INSPECTION";
+      light.classList.toggle("is-done", done);
 
-        if (!announced && !archived) {
-          announced = true;
-          openReport();
-        }
-      }
+      light.setAttribute(
+        "aria-label",
+        `Step ${index + 1}: ${done ? "complete" : "incomplete"}`
+      );
+    });
+
+  // 全部完成后，只显示报告图标
+  finish.hidden = !complete();
+
+  finish.textContent = archived
+    ? "VIEW REPORT"
+    : "FINISH INSPECTION";
+}
 
       window.TelescopeInspection = Object.freeze({
         observe(name) {

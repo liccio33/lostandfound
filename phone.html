@@ -320,7 +320,7 @@
     REQUIRED.forEach(id => seen.add(id));
   }
 
-  let announced = false;
+
   let filing = false;
 
   const $ = id => document.getElementById(id);
@@ -362,33 +362,31 @@
   }
 
   function update() {
-  // 每次记录进度时，同步三个灯
+  // 已经查看过几类内容
+  const completedCount = REQUIRED.filter(
+    section => seen.has(section)
+  ).length;
+
+  // 按顺序从左到右点亮
   document
     .querySelectorAll("#pr-progress .pr-light")
-    .forEach(light => {
-      const section = light.dataset.section;
-      const done = seen.has(section);
+    .forEach((light, index) => {
+      const done = index < completedCount;
 
       light.classList.toggle("is-done", done);
 
       light.setAttribute(
         "aria-label",
-        `${section}: ${done ? "viewed" : "not viewed"}`
+        `Step ${index + 1}: ${done ? "complete" : "incomplete"}`
       );
     });
 
-  if (!complete()) return;
-
-  finish.hidden = false;
+  // 全部完成后只显示报告图标
+  finish.hidden = !complete();
 
   finish.textContent = archived
     ? "VIEW REPORT"
     : "FINISH INSPECTION";
-
-  if (!announced && !archived) {
-    announced = true;
-    openReport();
-  }
 }
 
   // phone.js 调用这个接口记录查看进度

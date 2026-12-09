@@ -54,6 +54,64 @@ const TARGETS = [
   }
 ];
 
+TARGETS.push({
+  name: "HOME",
+  type: "PERSONAL STAR MAP",
+
+  starMap: true,
+
+  dist: "---",
+  mag: "---",
+  temp: "---",
+  ra: "--",
+  dec: "--",
+
+  description:
+    "No recognised constellation matches this drawing.",
+
+  note:
+    "The label was entered manually.",
+
+  pic: drawPersonalStarMap
+});
+
+/* 侧边窗口中的完整星图 */
+function drawPersonalStarMap(put) {
+  const points = PERSONAL_STAR_MAP.points.map(([x, y]) => [
+    Math.round(27 + x * 58),
+    Math.round(30 + y * 58)
+  ]);
+
+  for (const [a, b] of PERSONAL_STAR_MAP.links) {
+    const [ax, ay] = points[a];
+    const [bx, by] = points[b];
+
+    const steps = Math.max(
+      1,
+      Math.abs(bx - ax),
+      Math.abs(by - ay)
+    );
+
+    for (let step = 0; step <= steps; step++) {
+      const t = step / steps;
+
+      put(
+        Math.round(ax + (bx - ax) * t),
+        Math.round(ay + (by - ay) * t),
+        115
+      );
+    }
+  }
+
+  for (const [x, y] of points) {
+    put(x, y, 255);
+    put(x + 1, y, 255);
+    put(x, y + 1, 255);
+    put(x + 1, y + 1, 255);
+  }
+}
+
+
   /* ---------- 3×5 的小字 ---------- */
   const FONT = {
     A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110", E: "111100110100111",
@@ -402,11 +460,17 @@ function drawEarth(put) {
 
   /* ---------- 天体在星空中的位置 ---------- */
 
+// 顺序对应：土星、仙女座、月球、地球
 const positions = [
-  { x: 0, y: 0, size: 46 },        // 土星
-  { x: 1.8, y: -1.1, size: 64 },   // 仙女座星系
-  { x: -1.65, y: 0.95, size: 48 }, // 月球
-  { x: 0.95, y: 1.65, size: 52 }   // 地球
+  { x: 1.65, y: -0.55, size: 34 }, // 土星：距离较远，显示小一些
+  { x: -3.2, y: -1.5, size: 64 },  // 仙女座：范围较大
+  { x: 0.45, y: 0.16, size: 14 },  // 月球：比地球小，放大观察
+  { x: 0, y: 0, size: 52 },        // 地球
+  {
+  x: PERSONAL_STAR_MAP.x,
+  y: PERSONAL_STAR_MAP.y,
+  size: 60
+}
 ];
 
   TARGETS.forEach((target, i) => {
@@ -624,7 +688,7 @@ function makePanelMessage(title, description) {
 
 function drawPicture(time) {
   prepareResponsivePanels();
-  pictureLayout.classList.toggle("is-scanning", index < 0);
+  pictureLayout.classList.toggle("is-scanning", !locked);
 
   const state = `${index}:${locked}`;
 
@@ -653,11 +717,12 @@ function drawPicture(time) {
     pictureType.textContent = TARGETS[index].type;
       // 已经对准并成功识别这个天体
   window.TelescopeInspection?.observe(TARGETS[index].name);
-  } else {
-    pictureImage.alt = "Unresolved object";
-    pictureName.textContent = "UNRESOLVED";
-    pictureType.textContent = "Turn the rings to focus.";
-  }
+} else {
+  pictureImage.hidden = true;
+  pictureImage.alt = "Searching";
+  pictureName.textContent = "SEARCHING...";
+  pictureType.textContent = "Turn the rings to focus.";
+}
 }
 
 // ================= 右边：数字与简介 =================
@@ -694,6 +759,21 @@ function drawData(focus, mag) {
   }
 
   const target = TARGETS[index];
+
+  if (target.starMap) {
+  infoLayout.append(
+    makePanelMessage(
+      "CATALOGUE MATCH",
+      "No recognised constellation matches this drawing."
+    ),
+    makePanelMessage(
+      "LABEL SOURCE",
+      "The label was entered manually."
+    )
+  );
+
+  return;
+}
 
   // 模块一：数字信息
   const numbers = document.createElement("dl");
@@ -781,7 +861,15 @@ function drawData(focus, mag) {
         y - centre
       );
 
-      if (distance > innerRadius + size) return;
+      // 星图已经由 telescope.js 绘制，这里只参与识别
+if (target.starMap) {
+  if (distance < nearestDistance) {
+    nearestDistance = distance;
+    nearestIndex = i;
+  }
+
+  return;
+}
 
       ctx.save();
 
@@ -816,14 +904,17 @@ function drawData(focus, mag) {
 
     locked = false;
 
-    if (index >= 0 && focus >= 75) {
+    if (index >= 0 && focus >= 95) {
       if (candidateIndex !== index) {
         candidateIndex = index;
         candidateSince = time;
       }
 
       // 对准并保持清晰 350ms，自动识别
-      locked = time - candidateSince >= 350;
+      const recognitionDelay =
+  TARGETS[index].starMap ? 1500 : 350;
+
+locked = time - candidateSince >= recognitionDelay;
     } else {
       candidateIndex = -1;
       candidateSince = time;

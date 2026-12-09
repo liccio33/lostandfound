@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Lost &amp; Found — Earth Archive</title>
+
+  <link rel="stylesheet" href="starfield.css">
+  <script src="starfield4.js" defer></script>
+
+  <style>
+    /* 结尾档案 */
+    #ending-archive {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+
+      width: min(520px, calc(100vw - 40px));
+      padding: 24px;
+      box-sizing: border-box;
+
+      background: #000;
+      border: 1px solid #777;
+      color: #ddd;
+
+      font: 11px/2 "Press Start 2P", "Courier New", monospace;
+    }
+
+    #ending-archive h1 {
+      margin: 0 0 24px;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    #ending-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      transition:
+        opacity 600ms steps(6, end),
+        transform 600ms steps(6, end);
+    }
+
+    #ending-list li {
+      margin: 0 0 14px;
+    }
+
+    #ending-status {
+      margin: 26px 0 0;
+      color: #aaa;
+      font-size: 10px;
+    }
+
+    #ending-error {
+      color: #ccc;
+      font-size: 9px;
+    }
+
+    /* 归档按钮 */
+    #ending-file {
+      display: block;
+      margin: 24px 0 0 auto;
+      padding: 12px 14px;
+
+      border: 2px solid;
+      border-color: #eee #555 #555 #eee;
+
+      background: #c0c0c0;
+      color: #111;
+
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #ending-file:active {
+      border-color: #555 #eee #eee #555;
+    }
+
+    #ending-file[hidden],
+    #ending-curtain[hidden] {
+      display: none !important;
+    }
+
+    #ending-file:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+    }
+
+    /* 归档后收起列表 */
+    #ending-archive.is-filed #ending-list {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    /* 最终画面 */
+    #ending-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+
+      display: grid;
+      place-items: center;
+
+      padding: 24px;
+      box-sizing: border-box;
+
+      background: #000;
+      color: #ddd;
+
+      opacity: 0;
+      transition: opacity 4s linear;
+
+      font: 11px/2 "Press Start 2P", "Courier New", monospace;
+      text-align: center;
+    }
+
+    #ending-curtain.is-visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 650px) {
+      #ending-archive {
+        top: 40%;
+        padding: 16px;
+        font-size: 9px;
+      }
+
+      #ending-archive h1 {
+        font-size: 11px;
+        margin-bottom: 16px;
+      }
+
+      #ending-status {
+        font-size: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #ending-list {
+        transition: none;
+      }
+
+      #ending-curtain {
+        transition-duration: 1s;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 原来的星空 -->
+  <canvas id="sky"></canvas>
+
+  <!-- 原来的 Manager 窗口 -->
+  <iframe
+    id="window-frame"
+    src="window.html"
+    title="Manager window"
+  ></iframe>
+
+  <!-- 原来的对话框 -->
+  <div id="dialogue-layer" class="dialogue-layer">
+    <section
+      id="dialogue-box"
+      class="dialogue-box"
+      role="dialog"
+      aria-live="polite"
+      tabindex="0"
+    >
+      <div class="dialogue-speaker">ስ ፒ ል</div>
+
+      <p id="dialogue-text" class="dialogue-text"></p>
+
+      <div class="dialogue-continue">
+        <span class="dialogue-arrow"></span>
+      </div>
+    </section>
+  </div>
+
+  <div id="telescope-view" hidden></div>
+
+  <!-- 最终档案 -->
+  <section id="ending-archive" aria-labelledby="ending-title">
+    <h1 id="ending-title">EARTH ARCHIVE</h1>
+
+    <ul id="ending-list">
+      <li>001 — TELESCOPE</li>
+      <li>002 — MOBILE PHONE</li>
+      <li>003 — MUSIC BOX</li>
+    </ul>
+
+    <p id="ending-status" role="status">
+      READY TO ARCHIVE
+    </p>
+
+    <p id="ending-error" role="alert" hidden></p>
+
+    <button id="ending-file" type="button" hidden>
+      FILE OBJECTS
+    </button>
+  </section>
+
+  <div id="ending-curtain" role="status" hidden>
+    ARCHIVING COMPLETE
+  </div>
+
+  <script>
+    (() => {
+      const button = document.getElementById("ending-file");
+      const archive = document.getElementById("ending-archive");
+      const status = document.getElementById("ending-status");
+      const error = document.getElementById("ending-error");
+      const curtain = document.getElementById("ending-curtain");
+
+      let filed = false;
+
+      // 允许 Enter / 空格确认按钮
+      button.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.stopPropagation();
+        }
+      });
+
+      button.addEventListener("click", () => {
+        if (filed) return;
+
+        const record = {
+          status: "archived",
+
+          objects: [
+            {
+              id: "001",
+              name: "Telescope",
+              reportKey: "lf:telescope:report:001"
+            },
+            {
+              id: "002",
+              name: "Mobile phone",
+              reportKey: "lf:phone:report:002"
+            },
+            {
+              id: "003",
+              name: "Music box",
+              reportKey: "lf:musicbox:report:003"
+            }
+          ],
+
+          archivedAt: new Date().toISOString()
+        };
+
+        try {
+          sessionStorage.setItem(
+            "lf:earth:archive",
+            JSON.stringify(record)
+          );
+        } catch {
+          error.hidden = false;
+          error.textContent =
+            "Could not file objects. Please try again.";
+
+          return;
+        }
+
+        filed = true;
+
+        error.hidden = true;
+        button.disabled = true;
+        button.hidden = true;
+
+        archive.classList.add("is-filed");
+        status.textContent = "ARCHIVING COMPLETE";
+
+        setTimeout(() => {
+          curtain.hidden = false;
+
+          requestAnimationFrame(() => {
+            curtain.classList.add("is-visible");
+          });
+        }, 1200);
+      });
+    })();
+  </script>
+</body>
+</html>

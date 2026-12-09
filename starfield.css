@@ -392,3 +392,146 @@ body {
 
   image-rendering: pixelated;
 }
+
+/* ================= 结尾档案 ================= */
+
+#ending-archive {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+
+  width: min(520px, calc(100vw - 40px));
+  padding: 24px;
+  box-sizing: border-box;
+
+  background: #000;
+  border: 1px solid #777;
+  color: #ddd;
+
+  font: 11px/2 "Press Start 2P", "Courier New", monospace;
+}
+
+#ending-archive h1 {
+  margin: 0 0 24px;
+  color: #fff;
+  font-size: 13px;
+}
+
+#ending-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  transition:
+    opacity 600ms steps(6, end),
+    transform 600ms steps(6, end);
+}
+
+#ending-list li {
+  margin: 0 0 14px;
+}
+
+#ending-status {
+  margin: 26px 0 0;
+  color: #aaa;
+  font-size: 10px;
+}
+
+#ending-error {
+  color: #ccc;
+  font-size: 9px;
+}
+
+/* 归档按钮 */
+
+#ending-file {
+  display: block;
+  margin: 24px 0 0 auto;
+  padding: 12px 14px;
+
+  border: 2px solid;
+  border-color: #eee #555 #555 #eee;
+
+  background: #c0c0c0;
+  color: #111;
+
+  font: inherit;
+  cursor: pointer;
+}
+
+#ending-file:active {
+  border-color: #555 #eee #eee #555;
+}
+
+#ending-file[hidden],
+#ending-curtain[hidden] {
+  display: none !important;
+}
+
+#ending-file:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+/* 归档后收起列表 */
+
+#ending-archive.is-filed #ending-list {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* 最后的黑色画面 */
+
+#ending-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+
+  display: grid;
+  place-items: center;
+
+  padding: 24px;
+  box-sizing: border-box;
+
+  background: #000;
+  color: #ddd;
+
+  opacity: 0;
+  transition: opacity 4s linear;
+
+  font: 11px/2 "Press Start 2P", "Courier New", monospace;
+  text-align: center;
+}
+
+#ending-curtain.is-visible {
+  opacity: 1;
+}
+
+@media (max-width: 650px) {
+  #ending-archive {
+    top: 40%;
+    padding: 16px;
+    font-size: 9px;
+  }
+
+  #ending-archive h1 {
+    font-size: 11px;
+    margin-bottom: 16px;
+  }
+
+  #ending-status {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ending-list {
+    transition: none;
+  }
+
+  #ending-curtain {
+    transition-duration: 1s;
+  }
+}

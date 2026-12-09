@@ -39,7 +39,7 @@ body {
   position: absolute;
 
   left: calc(var(--u) * 80);
-  top: calc(var(--u) * 10);
+  top: calc(var(--u) * 15);
 
   width: calc(var(--u) * 160);
   height: calc(var(--u) * 160);
@@ -961,5 +961,38 @@ body {
   #ti-report .ti-sheet {
     margin: 2px;
     padding: 14px;
+  }
+}
+
+/* 报告：右上 */
+#ti-finish {
+  position: fixed !important;
+  top: 28px !important;
+  right: 28px !important;
+  bottom: auto !important;
+  left: auto !important;
+}
+
+/* 放大镜：右侧第二格 */
+#picture-toggle {
+  position: fixed !important;
+  top: 160px !important;
+  right: 28px !important;
+  bottom: auto !important;
+  left: auto !important;
+}
+
+/* 文件夹：右下 */
+#data-toggle {
+  top: 292px !important;
+  right: 28px !important;
+  bottom: auto !important;
+  left: auto !important;
+}
+
+@media (max-width: 480px) {
+  #data-toggle {
+    right: 14px !important;
+    bottom: 14px !important;
   }
 }

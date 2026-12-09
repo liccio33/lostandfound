@@ -63,5 +63,518 @@
 
 <script src="musicbox.js"></script>
 <script src="starfield.js"></script>
+
+<div
+  id="mr-progress"
+  role="group"
+  aria-label="Inspection progress"
+>
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 1: incomplete"
+    ></span>
+  </span>
+
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 2: incomplete"
+    ></span>
+  </span>
+
+  <span class="inspection-progress-item">
+    <span
+      class="inspection-light"
+      role="img"
+      aria-label="Step 3: incomplete"
+    ></span>
+  </span>
+</div>
+
+<!-- 完成检查后出现的图标 -->
+<button
+  id="mr-finish"
+  type="button"
+  aria-label="Finish inspection"
+  hidden
+></button>
+
+<!-- 八音盒报告 -->
+<dialog
+  id="mr-report"
+  class="win"
+  aria-labelledby="mr-title"
+>
+  <header class="win-title mr-bar">
+    <span class="win-icon"></span>
+    <span class="win-name">INSPECTION REPORT</span>
+
+    <span class="win-btns">
+      <button
+        id="mr-close"
+        class="win-btn close"
+        type="button"
+        aria-label="Close report"
+      ></button>
+    </span>
+  </header>
+
+  <div class="mr-sheet">
+    <h2 id="mr-title">
+      OBJECT INSPECTION REPORT — 003
+    </h2>
+
+    <dl>
+      <dt>Object</dt>
+      <dd>Music box</dd>
+
+      <dt>Origin</dt>
+      <dd>Earth</dd>
+
+      <dt>Observations recovered</dt>
+      <dd>
+        Winding mechanism / Pinned cylinder / Metal tines
+      </dd>
+    </dl>
+
+    <form id="mr-form">
+      <fieldset>
+        <legend>What was this object used for?</legend>
+
+        <label>
+          <input
+            type="radio"
+            name="music-purpose"
+            value="signals"
+          >
+          Sending messages across distances
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="music-purpose"
+            value="music"
+          >
+          Making and replaying music
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="music-purpose"
+            value="time"
+          >
+          Measuring time
+        </label>
+      </fieldset>
+
+      <p
+        id="mr-feedback"
+        class="mr-note"
+        role="status"
+      ></p>
+
+      <fieldset id="mr-question-two" hidden>
+        <legend>
+          Why might humans have kept a tune in a box?
+        </legend>
+
+        <label>
+          <input
+            type="radio"
+            name="music-meaning"
+            value="familiar"
+          >
+          To hear something familiar again.
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="music-meaning"
+            value="gift"
+          >
+          To give someone a song they could keep.
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="music-meaning"
+            value="moment"
+          >
+          To make an ordinary moment feel different.
+        </label>
+
+        <p class="mr-note">
+          This part is your interpretation.
+        </p>
+      </fieldset>
+
+      <div class="mr-actions">
+        <button id="mr-review" type="submit" disabled>
+          REVIEW REPORT
+        </button>
+      </div>
+    </form>
+
+    <section id="mr-preview" hidden>
+      <div class="mr-answer">
+        <p>Recorded use</p>
+        <p>Making and replaying music.</p>
+      </div>
+
+      <div class="mr-answer">
+        <p>Archivist's interpretation</p>
+        <p id="mr-interpretation"></p>
+      </div>
+
+      <div id="mr-stamp" role="status" hidden>
+        INSPECTED · ARCHIVED
+      </div>
+
+      <p
+        id="mr-status"
+        class="mr-note"
+        role="status"
+      ></p>
+
+      <div class="mr-actions">
+        <button id="mr-edit" type="button">
+          EDIT
+        </button>
+
+        <button id="mr-file" type="button">
+          FILE REPORT
+        </button>
+
+        <button id="mr-return" type="button" hidden>
+          CLOSE REPORT
+        </button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // 先留在八音盒页面。
+  // 做好收尾页面后，可改成 "./starfield4.html"。
+  const RETURN_URL = "./starfield4.html";
+
+  // 滚筒触发多少个音符后显示报告图标
+  const MIN_NOTES = 8;
+
+  const PROGRESS_KEY = "lf:musicbox:notes-played";
+  const REPORT_KEY = "lf:musicbox:report:003";
+
+  const meanings = {
+    familiar:
+      "To hear something familiar again.",
+
+    gift:
+      "To give someone a song they could keep.",
+
+    moment:
+      "To make an ordinary moment feel different."
+  };
+
+  function read(key, fallback) {
+    try {
+      return JSON.parse(sessionStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  let archived = read(REPORT_KEY, null);
+
+  if (
+    !archived ||
+    archived.status !== "archived" ||
+    !meanings[archived.meaning]
+  ) {
+    archived = null;
+  }
+
+  const savedNotes = read(PROGRESS_KEY, 0);
+
+  let heardNotes = Number.isFinite(savedNotes)
+    ? Math.max(0, Math.min(MIN_NOTES, savedNotes))
+    : 0;
+
+  let lastPlucks = 0;
+  let filing = false;
+
+  const $ = id => document.getElementById(id);
+
+  const dialog = $("mr-report");
+  const finish = $("mr-finish");
+  const form = $("mr-form");
+
+  const choice = name =>
+    form.querySelector(
+      `input[name="${name}"]:checked`
+    )?.value;
+
+  const complete = () =>
+    Boolean(archived) || heardNotes >= MIN_NOTES;
+
+  function updateIcon() {
+  const lights = document.querySelectorAll(
+    "#mr-progress .inspection-light"
+  );
+
+  // 根据音符播放进度，从左到右累计
+  const completedCount = archived
+    ? lights.length
+    : Math.min(
+        lights.length,
+        Math.floor(
+          heardNotes / MIN_NOTES * lights.length
+        )
+      );
+
+  lights.forEach((light, index) => {
+    const done = index < completedCount;
+
+    light.classList.toggle("is-done", done);
+
+    light.setAttribute(
+      "aria-label",
+      `Step ${index + 1}: ${done ? "complete" : "incomplete"}`
+    );
+  });
+
+  // 全部完成后，只显示报告图标
+  finish.hidden = !complete();
+
+  finish.title = archived
+    ? "VIEW REPORT"
+    : "FINISH INSPECTION";
+
+  finish.setAttribute("aria-label", finish.title);
+}
+
+  function preview(meaning, filed = false) {
+    form.hidden = true;
+    $("mr-preview").hidden = false;
+
+    $("mr-interpretation").textContent = meanings[meaning];
+
+    $("mr-stamp").hidden = !filed;
+    $("mr-edit").hidden = filed;
+    $("mr-file").hidden = filed;
+    $("mr-return").hidden = !filed;
+
+    $("mr-return").textContent = RETURN_URL
+      ? "CONTINUE"
+      : "CLOSE REPORT";
+  }
+
+  function openReport() {
+    if (!complete()) return;
+
+    if (archived) {
+      preview(archived.meaning, true);
+    }
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  // 读取八音盒原有的状态接口。
+  // 不修改上发条、滚筒或播放状态。
+  function checkMusic() {
+    if (complete()) {
+      clearInterval(inspectionTimer);
+      updateIcon();
+      return;
+    }
+
+    const state = window.musicbox?.state?.();
+
+    if (!state || !Number.isFinite(state.plucks)) {
+      return;
+    }
+
+    const plucks = Math.max(0, state.plucks);
+
+    if (plucks < lastPlucks) {
+      lastPlucks = plucks;
+    }
+
+    const added = plucks - lastPlucks;
+    lastPlucks = plucks;
+
+    if (added <= 0) return;
+
+    heardNotes = Math.min(
+      MIN_NOTES,
+      heardNotes + added
+    );
+
+    try {
+      sessionStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify(heardNotes)
+      );
+    } catch {}
+
+    // 只显示图标，不自动打开报告
+    updateIcon();
+
+    if (complete()) {
+      clearInterval(inspectionTimer);
+    }
+  }
+
+  finish.addEventListener("click", openReport);
+
+  $("mr-close").addEventListener("click", () => {
+    if (!filing) dialog.close();
+  });
+
+  dialog.addEventListener("cancel", event => {
+    if (filing) event.preventDefault();
+  });
+
+  dialog.addEventListener("close", () => {
+    finish.focus();
+  });
+
+  // 操作报告时，不触发八音盒的空格上发条
+  dialog.addEventListener("keydown", event => {
+    event.stopPropagation();
+  });
+
+  form.addEventListener("change", () => {
+    const correct =
+      choice("music-purpose") === "music";
+
+    $("mr-question-two").hidden = !correct;
+
+    $("mr-feedback").textContent = correct
+      ? ""
+      : "Think about what happened when you wound the mechanism. Try again.";
+
+    $("mr-review").disabled =
+      !correct || !meanings[choice("music-meaning")];
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (
+      choice("music-purpose") !== "music" ||
+      !meanings[choice("music-meaning")]
+    ) {
+      return;
+    }
+
+    preview(choice("music-meaning"));
+  });
+
+  $("mr-edit").addEventListener("click", () => {
+    $("mr-preview").hidden = true;
+    form.hidden = false;
+
+    form.querySelector(
+      'input[name="music-purpose"]:checked'
+    )?.focus();
+  });
+
+  $("mr-file").addEventListener("click", () => {
+    const meaning = choice("music-meaning");
+
+    if (
+      filing ||
+      archived ||
+      !complete() ||
+      choice("music-purpose") !== "music" ||
+      !meanings[meaning]
+    ) {
+      return;
+    }
+
+    const report = {
+      id: "003",
+      object: "Music box",
+      origin: "Earth",
+
+      observations: [
+        "Winding mechanism",
+        "Pinned cylinder",
+        "Metal tines"
+      ],
+
+      use: "Making and replaying music",
+      meaning,
+      interpretation: meanings[meaning],
+
+      status: "archived",
+      filedAt: new Date().toISOString()
+    };
+
+    try {
+      sessionStorage.setItem(
+        REPORT_KEY,
+        JSON.stringify(report)
+      );
+    } catch {
+      $("mr-status").textContent =
+        "The report could not be saved. Please try again.";
+
+      return;
+    }
+
+    archived = report;
+    filing = true;
+
+    $("mr-close").disabled = true;
+
+    preview(meaning, true);
+
+    $("mr-return").disabled = true;
+    $("mr-status").textContent = "Report filed.";
+
+    updateIcon();
+
+    setTimeout(() => {
+      filing = false;
+
+      $("mr-close").disabled = false;
+      $("mr-return").disabled = false;
+
+      if (RETURN_URL) {
+        window.location.assign(RETURN_URL);
+      }
+    }, 1400);
+  });
+
+  $("mr-return").addEventListener("click", () => {
+    if (filing) return;
+
+    if (RETURN_URL) {
+      window.location.assign(RETURN_URL);
+    } else {
+      dialog.close();
+    }
+  });
+
+  const inspectionTimer = setInterval(checkMusic, 250);
+
+  updateIcon();
+  checkMusic();
+})();
+</script>
+
 </body>
 </html>

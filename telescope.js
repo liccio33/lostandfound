@@ -179,33 +179,170 @@ function random() {
   return seed / 4294967296;
 }
 
-const stars = Array.from({ length: 1200 }, () => ({
-  x: random() * 9 - 4.5,
-  y: random() * 9 - 4.5,
-  size: random() > 0.9 ? 3 : random() > 0.56 ? 2 : 1,
-  light: 0.35 + random() * 0.65,
-  twinkleSpeed: 2 + random() * 2,
-  twinklePhase: random() * Math.PI * 2,
-  twinkleAmount: random() < 0.18 ? 0.9 : 0.5 + random() * 0.3
-}));
+/* ================= 有纵深的像素星空 ================= */
 
-const constellation = [
-  [-0.48, -0.26],
-  [-0.30, -0.48],
-  [-0.10, -0.38],
-  [0.10, -0.62],
-  [0.30, -0.47],
-  [0.52, -0.70],
-  [-0.28, -0.10],
-  [0.02, -0.12],
-  [0.24, 0.10],
-  [0.50, -0.08]
+const telescopeStarLayers = [
+  // 远处：小、密，缩放和移动幅度较小
+  {
+    depth: 0.22,
+    zoomPower: 0.18,
+    cell: 0.20,
+    chance: 0.58,
+    brightness: 0.40,
+    pixel: 1.5,
+    seed: 17
+  },
+
+  // 中间层
+  {
+    depth: 0.55,
+    zoomPower: 0.48,
+    cell: 0.29,
+    chance: 0.55,
+    brightness: 0.65,
+    pixel: 2,
+    seed: 53
+  },
+
+  // 近处：较亮，移动和缩放更明显
+  {
+    depth: 1,
+    zoomPower: 0.85,
+    cell: 0.44,
+    chance: 0.42,
+    brightness: 0.95,
+    pixel: 3,
+    seed: 97
+  }
 ];
 
-const connections = [
-  [0, 1], [1, 2], [2, 3], [3, 4], [4, 5],
-  [1, 6], [6, 7], [7, 3], [7, 8], [8, 9], [4, 9]
-];
+/* 每个位置生成固定的星星，不会每帧随机闪换 */
+function telescopeStarHash(x, y, seed) {
+  let value =
+    Math.imul(x, 374761393) ^
+    Math.imul(y, 668265263) ^
+    Math.imul(seed, 1442695041);
+
+  value = Math.imul(value ^ (value >>> 13), 1274126177);
+
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+}
+
+function drawTelescopeStarfield(center, radius, focus, time) {
+  ctx.save();
+
+  // 保持像素清晰，清晰度通过亮度表现
+  ctx.filter = "none";
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#fff";
+
+  for (const layer of telescopeStarLayers) {
+    const layerScale =
+      radius * 0.9 *
+      Math.pow(magnification, layer.zoomPower);
+
+    const viewX = cameraX * layer.depth;
+    const viewY = cameraY * layer.depth;
+
+    const reach = radius / layerScale + layer.cell;
+
+    const minX = Math.floor((viewX - reach) / layer.cell);
+    const maxX = Math.ceil((viewX + reach) / layer.cell);
+    const minY = Math.floor((viewY - reach) / layer.cell);
+    const maxY = Math.ceil((viewY + reach) / layer.cell);
+
+    for (let gy = minY; gy <= maxY; gy++) {
+      for (let gx = minX; gx <= maxX; gx++) {
+        const exists = telescopeStarHash(gx, gy, layer.seed);
+
+        if (exists > layer.chance) continue;
+
+        const offsetX =
+          telescopeStarHash(gx, gy, layer.seed + 1);
+
+        const offsetY =
+          telescopeStarHash(gx, gy, layer.seed + 2);
+
+        const worldX = (gx + offsetX) * layer.cell;
+        const worldY = (gy + offsetY) * layer.cell;
+
+        const x = center + (worldX - viewX) * layerScale;
+        const y = center + (worldY - viewY) * layerScale;
+
+        const variation =
+          telescopeStarHash(gx, gy, layer.seed + 3);
+
+        const phase =
+          telescopeStarHash(gx, gy, layer.seed + 4) *
+          Math.PI * 2;
+
+        // 轻微呼吸，不做强烈闪烁
+// 每颗星以不同速度闪烁
+const speed =
+  1.2 + telescopeStarHash(gx, gy, layer.seed + 5) * 1.8;
+
+const wave =
+  0.5 + 0.5 * Math.sin(time * speed + phase);
+
+const twinkle =
+  0.18 + 0.82 * wave * wave;
+
+        ctx.globalAlpha =
+          layer.brightness *
+          (0.55 + variation * 0.45) *
+          (0.65 + focus / 100 * 0.35) *
+          twinkle;
+
+        ctx.fillRect(
+          Math.round(x),
+          Math.round(y),
+          layer.pixel,
+          layer.pixel
+        );
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+/* 私人星图：一个小房子 */
+const PERSONAL_STAR_MAP = {
+  x: 0,
+  y: -0.8,
+
+  points: [
+    [-0.28, -0.04], // 0 左屋檐
+    [0, -0.30],    // 1 屋顶
+    [0.28, -0.04], // 2 右屋檐
+    [0.22, 0.25],  // 3 右下角
+    [-0.22, 0.25], // 4 左下角
+
+    [-0.06, 0.25], // 5 门左下
+    [-0.06, 0.08], // 6 门左上
+    [0.06, 0.08],  // 7 门右上
+    [0.06, 0.25],  // 8 门右下
+
+    [0.43, -0.30]  // 9 房子旁的一颗星
+  ],
+
+  links: [
+    [0, 1], [1, 2],
+    [2, 3], [3, 4], [4, 0],
+    [0, 2],
+    [5, 6], [6, 7], [7, 8]
+  ]
+};
+
+const constellation = PERSONAL_STAR_MAP.points.map(([x, y]) => [
+  x + PERSONAL_STAR_MAP.x,
+  y + PERSONAL_STAR_MAP.y
+]);
+
+const connections = PERSONAL_STAR_MAP.links;
+
+let homeMapReveal = 0;
+let homeMapLastTime = performance.now();
 
 function clamp01(value) {
   return Math.max(0, Math.min(1, value));
@@ -275,79 +412,120 @@ function draw() {
   ctx.fillRect(0, 0, size, size);
 
   // 星星随焦距逐渐变清晰
-  ctx.filter = `blur(${(1 - focus / 100) * 4}px)`;
+  drawTelescopeStarfield(center, radius, focus, time);
 
-  for (const star of stars) {
-    const x = center + (star.x - cameraX) * scale;
-    const y = center + (star.y - cameraY) * scale;
+/* ================= 私人星图 ================= */
 
-    if (x < 0 || x > size || y < 0 || y > size) continue;
+const mapX =
+  center + (PERSONAL_STAR_MAP.x - cameraX) * scale;
 
-    const twinkle =
-      1 -
-      star.twinkleAmount *
-        (0.5 + 0.5 * Math.sin(time * star.twinkleSpeed + star.twinklePhase));
+const mapY =
+  center + (PERSONAL_STAR_MAP.y - cameraY) * scale;
 
-    ctx.globalAlpha = star.light * (0.48 + focus / 190) * twinkle;
+const mapDistance = Math.hypot(
+  mapX - center,
+  mapY - center
+);
 
-    ctx.fillStyle = "#e1e3dc";
-    ctx.fillRect(Math.round(x), Math.round(y), star.size, star.size);
-  }
+const now = performance.now();
 
-  // 星图只在镜头对准目标区域、且焦距足够清晰时渐渐出现
-  const targetX = center + (0 - cameraX) * scale;
-  const targetY = center + (0 - cameraY) * scale;
-  const targetDistance = Math.hypot(
-    targetX - center,
-    targetY - center
+const deltaSeconds = Math.min(
+  0.1,
+  Math.max(0, (now - homeMapLastTime) / 1000)
+);
+
+homeMapLastTime = now;
+
+const lookingAtMap =
+  mapDistance < innerRadius * 0.42 &&
+  focus >= 75;
+
+// 对准后慢慢显现；移开后逐渐消退
+homeMapReveal = Math.max(
+  0,
+  Math.min(
+    1,
+    homeMapReveal +
+      deltaSeconds * (lookingAtMap ? 0.7 : -1.2)
+  )
+);
+
+lastFocus = focus;
+lastReveal = homeMapReveal;
+
+ctx.save();
+
+ctx.filter = "none";
+ctx.setLineDash([]);
+
+/* 星星始终存在，尚未连线时只是普通星点 */
+ctx.fillStyle = "#fff";
+
+constellation.forEach(([x, y], i) => {
+  const px = center + (x - cameraX) * scale;
+  const py = center + (y - cameraY) * scale;
+
+  const twinkle =
+    0.68 + 0.32 * Math.sin(time * 1.5 + i * 2.3);
+
+  ctx.globalAlpha =
+    (0.45 + homeMapReveal * 0.55) * twinkle;
+
+  ctx.fillRect(
+    Math.round(px - 1),
+    Math.round(py - 1),
+    3,
+    3
+  );
+});
+
+/* 连线依次生长，用整数像素绘制 */
+const lineProgress = homeMapReveal * connections.length;
+
+connections.forEach(([a, b], i) => {
+  const progress = Math.max(
+    0,
+    Math.min(1, lineProgress - i)
   );
 
-  const alignment = 1 - targetDistance / (radius * 0.62);
-  const alignmentFade = smoothstep(alignment);
-  const focusFade = smoothstep((focus - 8) / 88);
-  const reveal = alignmentFade * focusFade;
+  if (progress <= 0) return;
 
-  // 记下当前的清晰度和星图出现程度，旁边的数据窗口（panels.js）会读它们
-  lastFocus = focus;
-  lastReveal = reveal;
+  const ax =
+    center + (constellation[a][0] - cameraX) * scale;
 
-  if (reveal > 0.005) {
-    ctx.filter = `blur(${(1 - reveal) * 2}px)`;
-    ctx.globalAlpha = Math.min(0.85, reveal);
-    ctx.strokeStyle = "#d8dbd3";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 4]);
+  const ay =
+    center + (constellation[a][1] - cameraY) * scale;
 
-    for (const [a, b] of connections) {
-      const ax = center + (constellation[a][0] - cameraX) * scale;
-      const ay = center + (constellation[a][1] - cameraY) * scale;
-      const bx = center + (constellation[b][0] - cameraX) * scale;
-      const by = center + (constellation[b][1] - cameraY) * scale;
+  const bx =
+    center + (constellation[b][0] - cameraX) * scale;
 
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-    }
+  const by =
+    center + (constellation[b][1] - cameraY) * scale;
 
-    ctx.setLineDash([]);
+  const steps = Math.max(
+    1,
+    Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)))
+  );
 
-    for (const [x, y] of constellation) {
-      const px = center + (x - cameraX) * scale;
-      const py = center + (y - cameraY) * scale;
+  ctx.globalAlpha = 0.48;
+  ctx.fillStyle = "#fff";
 
-      ctx.fillStyle = "#e5e7df";
-      ctx.fillRect(
-        Math.round(px - 2),
-        Math.round(py - 2),
-        4,
-        4
-      );
-    }
+  for (let step = 0; step <= steps * progress; step++) {
+    const t = step / steps;
+
+    ctx.fillRect(
+      Math.round(ax + (bx - ax) * t),
+      Math.round(ay + (by - ay) * t),
+      1,
+      1
+    );
   }
+});
 
-  ctx.filter = "none";
-  ctx.globalAlpha = 1;
+ctx.restore();
+
+ctx.filter = "none";
+ctx.globalAlpha = 1;
 
   // 镜头边缘暗角
   const vignette = ctx.createRadialGradient(
@@ -714,11 +892,13 @@ document.querySelectorAll(".win").forEach(win => {
       const closeButton = panel.querySelector(".win-btn.close");
 
       // 初始显示图标，隐藏窗口
-      panel.style.display = "none";
-      panel.classList.remove("is-open");
+// 初始打开窗口，隐藏图标
+panel.hidden = false;
+panel.classList.add("is-open");
+panel.style.display = "flex";
 
-      button.hidden = false;
-      button.setAttribute("aria-expanded", "false");
+button.hidden = true;
+button.setAttribute("aria-expanded", "true");
 
       button.addEventListener("click", () => {
         panel.hidden = false;
