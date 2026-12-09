@@ -403,7 +403,7 @@ const characterFrame =
 // Alien 的显示名字可以在这里修改。
 const SPEAKER_NAMES = {
   MANAGER: speakerLabel?.textContent.trim() || "MANAGER",
-  ALIEN: "ALIEN"
+  ALIEN: "α l ! 3 η"
 };
 
 let dialogueIndex = 0;

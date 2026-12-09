@@ -275,6 +275,24 @@
         status.textContent = "ARCHIVING COMPLETE";
 
 setTimeout(() => {
+  const music = window.parent.LostAndFoundBGM
+    || window.LostAndFoundBGM;
+
+  if (music) {
+    try {
+      sessionStorage.setItem(
+        "lf:ending:music-handoff",
+        JSON.stringify({
+          src: music.src,
+          time: music.currentTime,
+          volume: music.volume,
+          muted: music.muted,
+          loop: music.loop
+        })
+      );
+    } catch (_) {}
+  }
+
   window.location.assign("./goodbye.html");
 }, 1200);
       });
@@ -313,5 +331,6 @@ setTimeout(() => {
   });
 })();
 </script>
+<script src="./character-voice.js" defer></script>
 </body>
 </html>

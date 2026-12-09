@@ -47,7 +47,7 @@
     const DOT_SIZE = 2;
     const DOT_SPACING = 6;
     const SPEED = 3;
-    const DURATION = 4800;
+    const DURATION = 9000;
     const BRIGHTNESS = 2.1;
 
     let finished = false;
@@ -530,54 +530,56 @@ gl_FragColor = vec4(vec3(visible), 1.0);
   </script>
 <script>
 (() => {
-  const track = new URL(
-    "assets/M.A.D.E.S - Into The Sun (Original Mix).mp3",
-    document.baseURI
-  ).href;
+  let saved = null;
 
-  const progressKey = "lf:bgm:into-the-sun:time";
+  try {
+    saved = JSON.parse(
+      sessionStorage.getItem("lf:ending:music-handoff") || "null"
+    );
+  } catch (_) {}
 
-  // 优先沿用外层正在播放的音乐
   let music = window.parent.LostAndFoundBGM
     || window.LostAndFoundBGM;
 
-  if (!music) {
-    music = new Audio();
-    music.volume = 0.18;
-    window.LostAndFoundBGM = music;
+  // 外层播放器还在：直接继续，不修改播放位置
+  if (music) {
+    music.play().catch(() => {});
+    return;
   }
 
-  // 已经是结尾音乐：不换文件、不重置进度
-  if (music.src !== track) {
-    let savedTime = 0;
-
-    try {
-      const value = Number(sessionStorage.getItem(progressKey));
-
-      if (Number.isFinite(value) && value > 0) {
-        savedTime = value;
-      }
-    } catch (_) {}
-
-    music.pause();
-    music.dataset.progressKey = progressKey;
-
-    music.addEventListener("loadedmetadata", () => {
-      if (Number.isFinite(music.duration) && music.duration > 0) {
-        music.currentTime = savedTime % music.duration;
-      }
-    }, { once: true });
-
-    music.src = track;
+  // 如果发生整页跳转，就从刚才记录的位置继续
+  if (!saved || !saved.src) {
+    console.warn("没有收到结尾音乐，请从 starfield4 的 FILE 进入。");
+    return;
   }
 
-  music.loop = true;
+  music = new Audio();
+  window.LostAndFoundBGM = music;
+
+  music.loop = saved.loop !== false;
+  music.muted = Boolean(saved.muted);
+
+  music.volume = Number.isFinite(saved.volume)
+    ? Math.max(0, Math.min(1, saved.volume))
+    : 0.18;
 
   function resumeMusic() {
     music.play().catch(() => {});
   }
 
-  resumeMusic();
+  music.addEventListener("loadedmetadata", () => {
+    if (Number.isFinite(saved.time) && saved.time >= 0) {
+      music.currentTime =
+        Number.isFinite(music.duration) && music.duration > 0
+          ? saved.time % music.duration
+          : saved.time;
+    }
+
+    resumeMusic();
+  }, { once: true });
+
+  music.src = saved.src;
+
   document.addEventListener("click", resumeMusic);
   document.addEventListener("keydown", resumeMusic);
 })();
