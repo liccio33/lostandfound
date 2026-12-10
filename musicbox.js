@@ -117,7 +117,7 @@
       audio = new (window.AudioContext || window.webkitAudioContext)();
       const comp = audio.createDynamicsCompressor();
       master = audio.createGain();
-      master.gain.value = 0.2;
+      master.gain.value = 0.025;
       master.connect(comp).connect(audio.destination);
     }
     if (audio.state === "suspended") audio.resume();
@@ -147,7 +147,7 @@
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = "square";
     o.frequency.value = 1500;
-    g.gain.setValueAtTime(0.05, t);
+    g.gain.setValueAtTime(0.14, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
     o.connect(g).connect(master);
     o.start(t);

@@ -292,14 +292,19 @@ requestAnimationFrame(frame);
 
 
 const INTRO_DIALOGUE = [
-  "Oh—hello.",
-  "You must be the new archivist.",
-  "I had a welcome speech prepared...",
-  "...I may have misplaced it.",
-  "Anyway—welcome to Lost & Found.",
+  "Oh! Hello.",
+  "You're here to help, right?",
+  "I wasn't sure when you'd arrive.",
+  "I'm glad you're here ^^",
+  "...",
+  "Welcome to the Lost & Found.",
   "Things arrive here from all over the universe.",
   "We identify them, record them, and keep them safe.",
-  "Actually... something from Earth arrived this morning.",
+  "Hopefully, whoever lost them can find them here.",
+  "Things can take a very long time to reach us.",
+  "Sometimes, the species they belonged to is gone by then.",
+  "...",
+  "Actually... something from Earth arrived a few weeks ago.",
   "I haven't processed it yet.",
   "I thought you might like to try."
 ];

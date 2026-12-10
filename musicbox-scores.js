@@ -277,7 +277,7 @@
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         audio = new AudioContext();
         master = audio.createGain();
-        master.gain.value = 0.25;
+        master.gain.value = 0.05;
         master.connect(audio.destination);
       }
       if (audio.state === "suspended") await audio.resume();

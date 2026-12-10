@@ -624,7 +624,7 @@
   >
     <header class="ti-bar win-title">
       <span class="win-icon"></span>
-      <span class="win-name">INSPECTION REPORT</span>
+      
 
       <span class="win-btns">
         <button
@@ -994,18 +994,14 @@
         archived = report;
         filing = true;
 
-        $("ti-save-message").textContent =
-          "Report filed. Returning to the archive...";
+$("ti-save-message").textContent = "Report filed.";
 
-        $("ti-close").disabled = true;
-
+$("ti-close").disabled = false;
         showPreview(meaning, true);
 
         finish.textContent = "VIEW REPORT";
 
-        setTimeout(() => {
-          window.location.assign(RETURN_URL);
-        }, 1400);
+
       });
 
       $("ti-return").addEventListener("click", () => {

@@ -295,12 +295,17 @@ const INTRO_DIALOGUE = [
   "Oh—you finished this one too.",
   "Thank you. I'll keep the report with the phone.",
   "There's one more object for you.",
-  "This one just came in.",
-  "It looks like a music box.",
-  "There's a little key on the side.",
-  "I haven't wound it yet.",
-  "Do you want to hear it first?"
+  "...",
+  "This one just drifted in.",
+  "We don't usually get so many things from Earth.",
+  "Oh... a music box.",
+  "I used to see these on Earth.",
+  "I wonder if this one still plays.",
+  "Do you want to find out?"
 ];
+
+// 从第几句开始显示模型：0 是第一句
+const MODEL_APPEAR_AT = 6;
 
 const dialogueLayer =
   document.querySelector("#dialogue-layer");
@@ -319,6 +324,7 @@ let typingTimer = null;
 let isTyping = false;
 let currentLine = "";
 let dialogueFinished = false;
+let dialogueReady = false;
 
 const dialogueHistory = [];
 const recordedDialogueIndexes = new Set();
@@ -367,6 +373,10 @@ window.addEventListener("message", event => {
 });
 
 function showDialogueLine(line) {
+    // 到指定台词时显示模型
+  if (dialogueIndex >= MODEL_APPEAR_AT) {
+    telescopeView?.classList.add("is-visible");
+  }
   clearInterval(typingTimer);
 
   currentLine = line;
@@ -399,7 +409,7 @@ function finishIntroDialogue() {
 }
 
 function advanceDialogue() {
-  if (dialogueFinished) return;
+  if (!dialogueReady || dialogueFinished) return;
 
   // 正在打字时，点击只补全当前句
   if (isTyping) {
@@ -437,10 +447,39 @@ window.addEventListener("keydown", event => {
   advanceDialogue();
 });
 
-showDialogueLine(INTRO_DIALOGUE[0]);
+// 时间单位：毫秒。
+const STARFIELD_INTRO_DELAY = 800;
+const STARFIELD_DIALOGUE_ENTER = 280;
 
-dialogueBox.focus({
-  preventScroll: true
+const starfieldReducedMotion = window.matchMedia?.(
+  "(prefers-reduced-motion: reduce)"
+).matches || false;
+
+let starfieldRevealTimer = null;
+
+dialogueText.textContent = "";
+dialogueLayer.classList.add("has-dialogue-motion");
+dialogueLayer.classList.add("is-dialogue-entering");
+dialogueLayer.setAttribute("aria-hidden", "true");
+
+const starfieldIntroTimer = setTimeout(() => {
+  dialogueLayer.removeAttribute("aria-hidden");
+  dialogueLayer.classList.add("is-dialogue-visible");
+
+  starfieldRevealTimer = setTimeout(() => {
+    dialogueLayer.classList.remove("is-dialogue-entering");
+    dialogueReady = true;
+
+    showDialogueLine(INTRO_DIALOGUE[0]);
+    dialogueBox.focus({ preventScroll: true });
+  }, starfieldReducedMotion ? 0 : STARFIELD_DIALOGUE_ENTER);
+}, STARFIELD_INTRO_DELAY);
+
+window.addEventListener("pagehide", () => {
+  clearTimeout(starfieldIntroTimer);
+  clearTimeout(starfieldRevealTimer);
+  clearInterval(typingTimer);
+  try { window.top.__LFCharacterVoice?.stop(); } catch (_) {}
 });
 
 

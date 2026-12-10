@@ -614,3 +614,83 @@ body #pr-finish[hidden] {
     inset 2px 2px 0 #ddd,
     inset -2px -2px 0 #888;
 }
+
+/* 加载老 Windows 风格像素字体 */
+@font-face {
+  font-family: "Report Pixel Sans";
+
+  src: url("https://unpkg.com/98.css@0.1.20/dist/ms_sans_serif.woff2")
+    format("woff2");
+
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 只应用于三份报告 */
+:is(#ti-report, #pr-report, #mr-report),
+:is(#ti-report, #pr-report, #mr-report) * {
+  font-family: "Report Pixel Sans", monospace !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: -5 !important;
+  line-height: 1.3 !important;
+
+  font-size: 15px !important; /* 在这里调字号 */
+}
+
+:is(#ti-report, #pr-report, #mr-report) fieldset:first-of-type {
+  margin-top: 56px;
+}
+
+:is(#ti-report, #pr-report, #mr-report) h2 {
+  margin-top: 11px !important;
+}
+
+
+
+/* 印章大小随内容，不铺满整行 */
+:is(#ti-stamp, #pr-stamp, #mr-stamp) {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  margin-left: auto;
+  margin-right: auto;
+
+  transform-origin: center;
+}
+
+/* 显示印章时播放动画 */
+:is(#ti-stamp, #pr-stamp, #mr-stamp):not([hidden]) {
+  animation: report-stamp-land 420ms steps(6, end) both;
+}
+
+@keyframes report-stamp-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.8) rotate(-8deg);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.96) rotate(-4deg);
+  }
+
+  82% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02) rotate(-4deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#ti-stamp, #pr-stamp, #mr-stamp):not([hidden]) {
+    animation: none;
+    transform: rotate(-4deg);
+  }
+}

@@ -3,23 +3,42 @@
 
   const script = document.currentScript;
   const object = script?.dataset.object;
+  // 时间单位：毫秒。三份物品页共用这些设置。
+  const TIMING = {
+    introDelay: 800,     // 进入页面后，等多久出现开场教程
+    hintDelay: 500,      // 操作触发提示后，等多久出现
+    enterDuration: 280, // 对话框浮现的时间
+    exitDuration: 280,  // 对话框淡出的时间
+    groupGap: 450       // 两组对话之间的停顿
+  };
+  const reducedMotion = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)"
+  ).matches || false;
+
   const tutorials = {
     telescope: [
       "Oh, this one's a telescope.",
+      "...",
       "You can drag the view to look around.",
       "Try zooming in if something looks small.",
       "And turn the rings until it comes into focus."
     ],
     phone: [
-      "The screen still works!",
-      "You can use the arrow keys to move, and Enter to open things.",
-      "Backspace takes you back.",
-      "I'd start with the messages."
+    "The screen still works!",
+    "Try clicking the buttons!",
+    "Click the middle round one to bring up the menu.",
+    "Then use the arrow buttons to look through it.",
+    "I think the upper-right one takes you back.",
+    "...",
+    "I'd start with the messages."
     ],
     musicbox: [
-      "I think this one's a music box.",
-      "Try opening the lid.",
-      "Then turn the winding key a little."
+        "Try opening the lid.",
+        "Then give the little key a turn.",
+        "...",
+        "There are some pieces of sheet music of mine under the CD icon.",
+        "You could try one of those",
+        "or make up your own tune."
     ]
   };
 
@@ -128,6 +147,26 @@
       }
     }
   `;
+  // 与 starfield 对话框统一：280ms、4 阶段、24px 位移。
+  // 仅改变出现过程，最终位置和文字样式沿用原设置。
+  style.textContent += `
+    #object-tutorial {
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity var(--tutorial-duration, 280ms) steps(4, end),
+        transform var(--tutorial-duration, 280ms) steps(4, end);
+    }
+    #object-tutorial.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #object-tutorial.is-transitioning #dialogue-box { pointer-events: none; }
+    #object-tutorial.is-transitioning .tutorial-arrow { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) {
+      #object-tutorial { transition: none; transform: none; }
+    }
+  `;
   document.head.appendChild(style);
 
   const layer = document.createElement("div");
@@ -228,6 +267,11 @@ if (!name || !ctx) return;
   let typing = false;
   let active = false;
   let pendingNext = null;
+  let revealTimer = null;
+  let hideTimer = null;
+  let phase = "hidden";
+  let nextAllowedAt = 0;
+  let disposed = false;
 
   function voiceStop() {
     try { window.top.__LFCharacterVoice?.stop(); } catch (_) {}
@@ -246,7 +290,7 @@ if (!name || !ctx) return;
     voiceStop();
     currentLine = lines[lineIndex];
     text.textContent = "";
-    layer.hidden = false;
+    phase = "speaking";
     typing = true;
     box.classList.add("is-typing");
     let index = 0;
@@ -261,29 +305,70 @@ if (!name || !ctx) return;
   }
 
   function nextGroup() {
-    if (active || !queue.length) return;
+    if (disposed || active || !queue.length) return;
+    clearTimeout(pendingNext);
     const group = queue.shift();
     lines = group.lines;
     lineIndex = 0;
     active = true;
-    group.onStart?.();
-    showLine();
+    phase = "waiting";
+
+    const wait = Math.max(0, group.readyAt - performance.now(),
+      nextAllowedAt - performance.now());
+    pendingNext = setTimeout(() => {
+      if (disposed) return;
+      phase = "entering";
+      group.onStart?.();
+      text.textContent = "";
+      box.classList.add("is-typing");
+      layer.classList.add("is-transitioning");
+      layer.style.setProperty("--tutorial-duration", `${TIMING.enterDuration}ms`);
+      layer.hidden = false;
+      // 先落实初始透明状态，再开始浮现。
+      void layer.offsetWidth;
+      layer.classList.add("is-visible");
+      revealTimer = setTimeout(() => {
+        if (disposed) return;
+        layer.classList.remove("is-transitioning");
+        showLine();
+      }, reducedMotion ? 0 : TIMING.enterDuration);
+    }, wait);
   }
 
   function enqueue(key, newLines, onStart) {
-    if (shown.has(key)) return;
+    if (disposed || shown.has(key)) return;
     shown.add(key);
-    queue.push({ lines: newLines, onStart });
+    queue.push({
+      lines: newLines,
+      onStart,
+      readyAt: performance.now() +
+        (key === "intro" ? TIMING.introDelay : TIMING.hintDelay)
+    });
     nextGroup();
   }
 
   function advance() {
+    // 浮现和淡出时不接收继续操作，避免快点跳过第一句。
+    if (disposed || !active || phase !== "speaking") return;
     if (typing) { finishLine(); return; }
     if (++lineIndex < lines.length) { showLine(); return; }
-    active = false;
-    layer.hidden = true;
+
+    clearInterval(timer);
     voiceStop();
-    pendingNext = setTimeout(nextGroup, 450);
+    phase = "exiting";
+    layer.classList.add("is-transitioning");
+    layer.style.setProperty("--tutorial-duration", `${TIMING.exitDuration}ms`);
+    layer.classList.remove("is-visible");
+    hideTimer = setTimeout(() => {
+      if (disposed) return;
+      layer.hidden = true;
+      layer.classList.remove("is-transitioning");
+      text.textContent = "";
+      active = false;
+      phase = "hidden";
+      nextAllowedAt = performance.now() + TIMING.groupGap;
+      pendingNext = setTimeout(nextGroup, TIMING.groupGap);
+    }, reducedMotion ? 0 : TIMING.exitDuration);
   }
 
   box.addEventListener("click", event => {
@@ -361,6 +446,9 @@ if (!name || !ctx) return;
   }, 250);
 
   window.addEventListener("pagehide", () => {
+    disposed = true;
+    clearTimeout(revealTimer);
+    clearTimeout(hideTimer);
     clearInterval(timer);
     clearInterval(monitor);
     clearTimeout(pendingNext);

@@ -118,7 +118,7 @@
 >
   <header class="win-title pr-bar">
     <span class="win-icon"></span>
-    <span class="win-name">INSPECTION REPORT</span>
+    
 
     <span class="win-btns">
       <button
@@ -528,9 +528,9 @@
     finish.textContent = "VIEW REPORT";
 
     // 显示印章后进入下一幕
-    setTimeout(() => {
-      window.location.assign(RETURN_URL);
-    }, 1400);
+$("pr-save-message").textContent = "Report filed.";
+$("pr-close").disabled = false;
+$("pr-return").hidden = false;
   });
 
   $("pr-return").addEventListener("click", () => {

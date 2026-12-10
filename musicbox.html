@@ -105,7 +105,7 @@
 >
   <header class="win-title mr-bar">
     <span class="win-icon"></span>
-    <span class="win-name">INSPECTION REPORT</span>
+    
 
     <span class="win-btns">
       <button
@@ -530,28 +530,20 @@
       return;
     }
 
-    archived = report;
-    filing = true;
+archived = report;
+filing = false;
 
-    $("mr-close").disabled = true;
+preview(meaning, true);
 
-    preview(meaning, true);
+$("mr-close").disabled = false;
 
-    $("mr-return").disabled = true;
-    $("mr-status").textContent = "Report filed.";
+$("mr-return").disabled = false;
+$("mr-return").hidden = false;
+$("mr-return").textContent = "RETURN TO ARCHIVE";
 
-    updateIcon();
+$("mr-status").textContent = "Report filed.";
 
-    setTimeout(() => {
-      filing = false;
-
-      $("mr-close").disabled = false;
-      $("mr-return").disabled = false;
-
-      if (RETURN_URL) {
-        window.location.assign(RETURN_URL);
-      }
-    }, 1400);
+updateIcon();
   });
 
   $("mr-return").addEventListener("click", () => {

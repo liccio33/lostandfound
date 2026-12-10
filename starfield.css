@@ -535,3 +535,43 @@ body {
     transition-duration: 1s;
   }
 }
+
+/* 只作用于已接入动画的页面，其他 starfield 页面照常显示 */
+#dialogue-layer.has-dialogue-motion {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 280ms steps(4, end),
+    transform 280ms steps(4, end);
+}
+
+#dialogue-layer.has-dialogue-motion:not(.is-dialogue-visible) {
+  transition: none;
+}
+
+#dialogue-layer.has-dialogue-motion.is-dialogue-visible:not(.is-finished) {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#dialogue-layer.has-dialogue-motion:not(.is-dialogue-visible) #dialogue-box,
+#dialogue-layer.has-dialogue-motion.is-dialogue-entering #dialogue-box,
+#dialogue-layer.has-dialogue-motion.is-finished #dialogue-box {
+  pointer-events: none;
+}
+
+#dialogue-layer.has-dialogue-motion.is-dialogue-entering .dialogue-arrow {
+  visibility: hidden;
+}
+
+#dialogue-layer.has-dialogue-motion.is-finished {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogue-layer.has-dialogue-motion {
+    transition: none;
+    transform: none;
+  }
+}

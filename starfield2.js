@@ -381,6 +381,9 @@ const INTRO_DIALOGUE = [
   }
 ];
 
+// 从第几句开始显示模型：0 是第一句
+const MODEL_APPEAR_AT = 5;
+
 const dialogueLayer =
   document.querySelector("#dialogue-layer");
 
@@ -412,6 +415,7 @@ let isTyping = false;
 let currentLine = "";
 let currentSpeaker = "MANAGER";
 let dialogueFinished = false;
+let dialogueReady = false;
 let alienHasArrived = false;
 
 const dialogueHistory = [];
@@ -516,6 +520,10 @@ function finishTyping() {
 }
 
 function showDialogueLine(line) {
+    // 到指定台词时显示模型
+  if (dialogueIndex >= MODEL_APPEAR_AT) {
+    telescopeView?.classList.add("is-visible");
+  }
   clearInterval(typingTimer);
 
   currentSpeaker = line.speaker;
@@ -569,7 +577,7 @@ function finishIntroDialogue() {
 }
 
 function advanceDialogue() {
-  if (dialogueFinished) return;
+  if (!dialogueReady || dialogueFinished) return;
 
   // 正在打字：先补全当前句
   if (isTyping) {
@@ -627,11 +635,41 @@ window.addEventListener("keydown", event => {
   advanceDialogue();
 });
 
-showDialogueLine(INTRO_DIALOGUE[0]);
+// 时间单位：毫秒。
+const STARFIELD_INTRO_DELAY = 800;
+const STARFIELD_DIALOGUE_ENTER = 280;
 
-dialogueBox.focus({
-  preventScroll: true
+const starfieldReducedMotion = window.matchMedia?.(
+  "(prefers-reduced-motion: reduce)"
+).matches || false;
+
+let starfieldRevealTimer = null;
+
+dialogueText.textContent = "";
+dialogueLayer.classList.add("has-dialogue-motion");
+dialogueLayer.classList.add("is-dialogue-entering");
+dialogueLayer.setAttribute("aria-hidden", "true");
+
+const starfieldIntroTimer = setTimeout(() => {
+  dialogueLayer.removeAttribute("aria-hidden");
+  dialogueLayer.classList.add("is-dialogue-visible");
+
+  starfieldRevealTimer = setTimeout(() => {
+    dialogueLayer.classList.remove("is-dialogue-entering");
+    dialogueReady = true;
+
+    showDialogueLine(INTRO_DIALOGUE[0]);
+    dialogueBox.focus({ preventScroll: true });
+  }, starfieldReducedMotion ? 0 : STARFIELD_DIALOGUE_ENTER);
+}, STARFIELD_INTRO_DELAY);
+
+window.addEventListener("pagehide", () => {
+  clearTimeout(starfieldIntroTimer);
+  clearTimeout(starfieldRevealTimer);
+  clearInterval(typingTimer);
+  try { window.top.__LFCharacterVoice?.stop(); } catch (_) {}
 });
+
 
 
 {
