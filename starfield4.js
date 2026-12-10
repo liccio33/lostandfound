@@ -303,7 +303,10 @@ const INTRO_DIALOGUE = [
   "...",
   "I suppose we won't know for sure.",
   "...",
-  "What do you think they were like?"
+  "What do you think they were like?",
+    "Oh! Before you go—",
+  "This is yours.",
+  "I was supposed to give it to you this morning."
 ];
 
 const dialogueLayer =
@@ -396,15 +399,29 @@ function showDialogueLine(line) {
 
 function finishIntroDialogue() {
   dialogueFinished = true;
-
   dialogueLayer.classList.add("is-finished");
 
-  const button = document.getElementById("ending-file");
+  // 等对话框淡出，再展示员工卡。
+  const reduced = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)"
+  ).matches || false;
 
-  if (button) {
+  const staffCardTimer = setTimeout(() => {
+    const card = document.getElementById("ending-archive");
+    const button = document.getElementById("ending-file");
+
+    if (!card || !button) return;
+
+    card.hidden = false;
+    card.classList.add("is-revealed");
+    button.textContent = "END SHIFT";
     button.hidden = false;
     button.focus({ preventScroll: true });
-  }
+  }, reduced ? 0 : 280);
+
+  window.addEventListener("pagehide", () => {
+    clearTimeout(staffCardTimer);
+  }, { once: true });
 }
 
 function advanceDialogue() {

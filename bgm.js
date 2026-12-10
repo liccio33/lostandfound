@@ -6,7 +6,7 @@
 
   // 两段背景音乐的音量都在这里改。
   const BACKGROUND_VOLUME = 0.05;
-  const ENDING_VOLUME = 0.03;
+  const ENDING_VOLUME = 0.02;
 
   const baseURL = document.currentScript.src;
   const tracks = {

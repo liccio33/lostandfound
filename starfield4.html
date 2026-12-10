@@ -149,6 +149,284 @@
       }
     }
   </style>
+
+<style>
+/* ================= 结尾员工卡 ================= */
+#ending-archive {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100vw - 40px));
+  max-height: calc(100svh - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #202020;
+  font: 10px/1.8 "Press Start 2P", "Courier New", monospace;
+}
+
+#ending-archive[hidden],
+#ending-file[hidden],
+#ending-error[hidden] {
+  display: none !important;
+}
+
+#ending-archive.is-revealed {
+  animation: staff-card-arrive 280ms steps(4, end) both;
+}
+
+#ending-archive .staff-card {
+  position: relative;
+  box-sizing: border-box;
+  padding: 32px 26px 22px;
+  background: #bdbdbd;
+  box-shadow:
+    inset 3px 3px 0 #ededed,
+    inset -3px -3px 0 #555,
+    inset 6px 6px 0 #d3d3d3,
+    inset -6px -6px 0 #888;
+  clip-path: polygon(
+    8px 0, calc(100% - 8px) 0,
+    calc(100% - 8px) 4px, calc(100% - 4px) 4px,
+    calc(100% - 4px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 8px) 100%, 8px 100%,
+    8px calc(100% - 4px), 4px calc(100% - 4px),
+    4px calc(100% - 8px), 0 calc(100% - 8px),
+    0 8px, 4px 8px, 4px 4px, 8px 4px
+  );
+}
+
+#ending-archive .staff-slot {
+  position: absolute;
+  width: 48px;
+  height: 6px;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #292929;
+  box-shadow: 0 2px 0 #dedede;
+}
+
+#ending-archive .staff-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 2px solid #888;
+  box-shadow: 0 2px 0 #dedede;
+}
+
+#ending-archive .staff-emblem {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+#ending-archive .staff-office {
+  margin: 0 0 6px;
+  font-size: 9px;
+}
+
+#ending-archive #ending-title {
+  margin: 0;
+  color: #202020;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+#ending-archive .staff-details {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  padding: 24px 0;
+}
+
+#ending-archive .staff-photo {
+  padding: 8px;
+  background: #d7d7d7;
+  box-shadow: inset 2px 2px 0 #777, inset -2px -2px 0 #eee;
+}
+
+#ending-archive .staff-photo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+#ending-archive .staff-info p { margin: 0; }
+#ending-archive .staff-label { font-size: 8px; color: #555; }
+#ending-archive .staff-department { margin-top: 6px; overflow-wrap: anywhere; }
+#ending-archive .staff-shift-label { margin-top: 18px; }
+#ending-archive #ending-status { margin: 6px 0 0; color: #202020; font-size: 10px; }
+
+#ending-archive .staff-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 7px;
+}
+
+#ending-archive .staff-barcode {
+  flex: 0 1 120px;
+  height: 24px;
+  background: repeating-linear-gradient(
+    to right,
+    #333 0 2px, transparent 2px 4px,
+    #333 4px 5px, transparent 5px 8px,
+    #333 8px 12px, transparent 12px 14px,
+    #333 14px 16px, transparent 16px 21px
+  );
+}
+
+#ending-archive #ending-file {
+  display: block;
+  margin: 24px auto 4px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 0;
+  background: #c0c0c0;
+  color: #111;
+  box-shadow:
+    inset 2px 2px 0 #fff,
+    inset -2px -2px 0 #444,
+    inset 4px 4px 0 #ddd,
+    inset -4px -4px 0 #888;
+  font: inherit;
+  cursor: pointer;
+}
+
+#ending-archive #ending-file:active {
+  box-shadow: inset 2px 2px 0 #444, inset -2px -2px 0 #eee;
+}
+
+#ending-archive #ending-file:focus-visible {
+  outline: 2px solid #eee;
+  outline-offset: 4px;
+}
+
+#ending-archive #ending-error {
+  margin: 16px 0 0;
+  color: #eee;
+  font-size: 9px;
+}
+
+@keyframes staff-card-arrive {
+  from { opacity: 0; transform: translate(-50%, -50%) translateY(24px); }
+  to { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+}
+
+@media (max-width: 420px) {
+  #ending-archive .staff-card { padding: 30px 18px 18px; }
+  #ending-archive .staff-details { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; }
+  #ending-archive .staff-department { font-size: 9px; }
+  #ending-archive .staff-footer { gap: 10px; font-size: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ending-archive.is-revealed { animation: none; }
+}
+
+/* 右侧四组正式证件信息 */
+#ending-archive .staff-fields {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+#ending-archive .staff-field + .staff-field {
+  margin-top: 10px;
+}
+
+#ending-archive .staff-field dt {
+  margin: 0 0 4px;
+  padding: 0;
+  color: #4b4b4b;
+  font-size: 8px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+#ending-archive .staff-field dd,
+#ending-archive .staff-field #ending-status {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 10px;
+  background: #d2d2d2;
+  color: #222;
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  box-shadow: inset 2px 2px 0 #aaa, inset -2px -2px 0 #e5e5e5;
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 2px), 0 calc(100% - 2px),
+    0 2px, 4px 2px
+  );
+}
+
+#ending-archive .staff-details {
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+}
+
+@media (max-width: 420px) {
+  #ending-archive .staff-details {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  #ending-archive .staff-field dd,
+  #ending-archive .staff-field #ending-status {
+    padding: 7px 8px;
+    font-size: 9px;
+  }
+}
+/* 加宽卡片 */
+#ending-archive {
+  width: min(600px, calc(100vw - 40px));
+}
+
+/* 左侧照片稍微放大 */
+#ending-archive .staff-details {
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 28px;
+  padding: 20px 0;
+}
+
+/* 右侧资料更紧凑 */
+#ending-archive .staff-field + .staff-field {
+  margin-top: 6px;
+}
+
+#ending-archive .staff-field dd,
+#ending-archive .staff-field #ending-status {
+  padding: 5px 10px;
+}
+
+/* 小屏幕适配 */
+@media (max-width: 480px) {
+  #ending-archive .staff-details {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -184,25 +462,69 @@
   <div id="telescope-view" hidden></div>
 
   <!-- 最终档案 -->
-  <section id="ending-archive" aria-labelledby="ending-title">
-    <h1 id="ending-title">EARTH ARCHIVE</h1>
+  <!-- 员工卡：最后一句对话结束后出现 -->
+<section id="ending-archive" aria-labelledby="ending-title" hidden>
+  <article class="staff-card">
+    <div class="staff-slot" aria-hidden="true"></div>
 
-    <ul id="ending-list">
-      <li>001 — TELESCOPE</li>
-      <li>002 — MOBILE PHONE</li>
-      <li>003 — MUSIC BOX</li>
-    </ul>
+    <header class="staff-header">
+      <svg class="staff-emblem" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M7 1h2v4h2v2h4v2h-4v2H9v4H7v-4H5V9H1V7h4V5h2z"/>
+      </svg>
+      <div>
+        <p class="staff-office">LOST &amp; FOUND</p>
+        <h1 id="ending-title">STAFF ID</h1>
+      </div>
+    </header>
 
-    <p id="ending-status" role="status">
-      READY TO ARCHIVE
-    </p>
+    <div class="staff-details">
+      <div class="staff-photo" role="img" aria-label="Pixel staff portrait">
+        <svg viewBox="0 0 24 28" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="#555" d="M8 4h8v2h2v8h-2v2H8v-2H6V6h2z"/>
 
-    <p id="ending-error" role="alert" hidden></p>
+          <path fill="#555" d="M8 18h8v2h4v2h2v6H2v-6h2v-2h4z"/>
+   
+        </svg>
+      </div>
 
-    <button id="ending-file" type="button" hidden>
-      FILE OBJECTS
-    </button>
-  </section>
+<div class="staff-info">
+  <dl class="staff-fields">
+    <div class="staff-field">
+      <dt>NAME</dt>
+      <dd>???</dd>
+    </div>
+
+    <div class="staff-field">
+      <dt>DEPARTMENT</dt>
+      <dd>U-0138</dd>
+    </div>
+
+    <div class="staff-field">
+      <dt>EMPLOYEE NO.</dt>
+      <dd>0454</dd>
+    </div>
+
+    <div class="staff-field">
+      <dt>STATUS</dt>
+      <dd id="ending-status" role="status">ACTIVE</dd>
+    </div>
+  </dl>
+</div>
+    </div>
+
+    <footer class="staff-footer">
+      <div class="staff-barcode" aria-hidden="true"></div>
+      <span>KEEP THIS CARD</span>
+    </footer>
+  </article>
+
+  <p id="ending-error" role="alert" hidden></p>
+
+  <button id="ending-file" type="button" hidden>
+    END SHIFT
+  </button>
+</section>
+
 
   <div id="ending-curtain" role="status" hidden>
     ARCHIVING COMPLETE
@@ -272,7 +594,7 @@
         button.hidden = true;
 
         archive.classList.add("is-filed");
-        status.textContent = "ARCHIVING COMPLETE";
+
 
 setTimeout(() => {
   const music = window.parent.LostAndFoundBGM
