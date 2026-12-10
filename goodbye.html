@@ -30,13 +30,134 @@
     @media (prefers-reduced-motion: reduce) {
       #goodbye-tunnel, #goodbye-message { transition: none; }
     }
+
+    /* 结尾字幕：叠在现有隧道前面 */
+#goodbye-credits {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  font: 12px/2 "Press Start 2P", "Courier New", monospace;
+  text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000;
+}
+
+#goodbye-credits[hidden] { display: none !important; }
+
+#goodbye-credit-roll {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  padding: 32px 24px;
+  box-sizing: border-box;
+  will-change: transform;
+}
+
+#goodbye-credits .credit-group { margin: 0 0 76px; }
+#goodbye-credits .credit-opening { margin-bottom: 100px; }
+#goodbye-credits h1 { margin: 0; font: inherit; font-size: 20px; }
+#goodbye-credits h2 { margin: 0 0 24px; font: inherit; font-size: 9px; color: #bbb; }
+#goodbye-credits p { margin: 0; overflow-wrap: anywhere; }
+#goodbye-credits .credit-song + .credit-song { margin-top: 36px; }
+#goodbye-credits .credit-detail { margin-top: 12px; font-size: 10px; color: #ccc; }
+#goodbye-credits .credit-static-thanks { display: none; }
+
+/* 减少动态效果或 WebGL 不可用时，保留可手动滚动的完整字幕。 */
+#goodbye-credits.is-static {
+  overflow-y: auto;
+  pointer-events: auto;
+  background: #000;
+}
+#goodbye-credits.is-static #goodbye-credit-roll {
+  position: relative;
+  top: auto;
+  padding-top: 64px;
+  padding-bottom: 64px;
+  transform: none !important;
+  will-change: auto;
+}
+#goodbye-credits.is-static .credit-static-thanks { display: block; }
+
+@media (max-width: 480px) {
+  #goodbye-credits { font-size: 10px; }
+  #goodbye-credits h1 { font-size: 15px; }
+}
+
   </style>
 </head>
 <body>
   <canvas id="goodbye-tunnel" aria-hidden="true"></canvas>
-  <div id="goodbye-message" role="status" tabindex="-1" hidden>
-    ARCHIVING COMPLETE
+  <!-- 放在 goodbye-tunnel canvas 后、原来的 goodbye-message 前 -->
+<section id="goodbye-credits" aria-label="End credits">
+  <div id="goodbye-credit-roll">
+    <div class="credit-group credit-opening">
+      <h1>LOST &amp; FOUND</h1>
+    </div>
+
+    <div class="credit-group">
+      <h2>A GAME BY</h2>
+      <p>Chang Liu</p>
+    </div>
+
+    <div class="credit-group">
+      <h2>MUSIC</h2>
+      <div class="credit-song">
+        <p>A Home for Flowers<br>(Sunflower)</p>
+        <p class="credit-detail">OMORI OST</p>
+      </div>
+      <div class="credit-song">
+        <p>Into The Sun</p>
+        <p class="credit-detail">M.A.D.E.S</p>
+      </div>
+    </div>
+
+    <p class="credit-static-thanks">Thank you for playing.</p>
   </div>
+</section>
+  <div id="goodbye-message" role="status" tabindex="-1" hidden>
+    Thank you for playing.
+  </div>
+<script>
+(() => {
+  const layer = document.getElementById("goodbye-credits");
+  const roll = document.getElementById("goodbye-credit-roll");
+  if (!layer || !roll) return;
+
+  let completed = false;
+  let staticMode = false;
+
+  window.GoodbyeCredits = {
+    update(progress) {
+      if (staticMode) return;
+      const p = Math.max(0, Math.min(1, progress));
+      // 开头留一点空白，末尾让字幕先离开，再淡出隧道。
+      const scrollProgress = Math.max(0, Math.min(1, (p - 0.04) / 0.92));
+      const distance = layer.clientHeight + roll.scrollHeight + 24;
+      // 每次移动整数像素，避免文字停在半个像素上。
+      const y = -Math.round(distance * scrollProgress);
+      roll.style.transform = `translateY(${y}px)`;
+      completed = p >= 1;
+    },
+
+    finish() {
+      if (completed) {
+        layer.hidden = true;
+        return true;
+      }
+      // 没有播放隧道时，也能看见完整署名。
+      staticMode = true;
+      layer.classList.add("is-static");
+      layer.setAttribute("tabindex", "0");
+      layer.focus({ preventScroll: true });
+      return false;
+    }
+  };
+})();
+</script>
+
   <script>
   (() => {
     "use strict";
@@ -47,7 +168,10 @@
     const DOT_SIZE = 2;
     const DOT_SPACING = 6;
     const SPEED = 3;
-    const DURATION = 9000;
+    // 分别设置时长（毫秒），两者同时开始。
+    const TUNNEL_DURATION = 28000;  // 隧道：28秒
+    const CREDITS_DURATION = 40000; // 字幕：40秒
+    const TUNNEL_PATH_SECONDS = 9; // 保留原来经过的隧道路径
     const BRIGHTNESS = 2.1;
 
     let finished = false;
@@ -60,6 +184,7 @@
       cancelAnimationFrame(animationFrame);
       if (resizeHandler) window.removeEventListener("resize", resizeHandler);
       canvas.style.opacity = "0";
+      if (window.GoodbyeCredits && !window.GoodbyeCredits.finish()) return;
       message.hidden = false;
       void message.offsetWidth;
       requestAnimationFrame(() => {
@@ -499,7 +624,7 @@ gl_FragColor = vec4(vec3(visible), 1.0);
     });
 
     resizeTunnel();
-    renderTunnel(DURATION / 1000);
+    renderTunnel(TUNNEL_PATH_SECONDS);
     void canvas.offsetWidth;
     canvas.style.opacity = "1";
 
@@ -508,13 +633,26 @@ gl_FragColor = vec4(vec3(visible), 1.0);
     function animate(now) {
       if (finished) return;
       if (gl.isContextLost()) { finish(); return; }
-      const elapsed = Math.min(Math.max(0, now - startedAt), DURATION);
 
-      // 沿开场的时间轴反向移动，镜头往外退出。
-      const secondsLeft = (DURATION - elapsed) / 1000;
-      renderTunnel(secondsLeft);
+      const elapsed = Math.max(0, now - startedAt);
+      const tunnelProgress = Math.min(1,
+        elapsed / Math.max(1, TUNNEL_DURATION));
+      const creditsProgress = Math.min(1,
+        elapsed / Math.max(1, CREDITS_DURATION));
 
-      if (elapsed >= DURATION) {
+      // 字幕有独立的播放进度，不再跟随隧道时长。
+      window.GoodbyeCredits?.update(creditsProgress);
+
+      if (tunnelProgress < 1) {
+        const secondsLeft = TUNNEL_PATH_SECONDS * (1 - tunnelProgress);
+        renderTunnel(secondsLeft);
+      } else {
+        // 隧道先结束时淡出，字幕继续在黑底上滚动。
+        canvas.style.opacity = "0";
+      }
+
+      // 两者都完成，才出现最终感谢语。
+      if (tunnelProgress >= 1 && creditsProgress >= 1) {
         finish();
         return;
       }
