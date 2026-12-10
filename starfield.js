@@ -306,7 +306,8 @@ const INTRO_DIALOGUE = [
   "...",
   "Actually... something from Earth arrived a few weeks ago.",
   "I haven't processed it yet.",
-  "I thought you might like to try."
+  "I thought you might like to try.",
+  "Double-click it when you're ready to take a closer look."
 ];
 
 const dialogueLayer =
