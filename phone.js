@@ -1665,7 +1665,7 @@ window.addEventListener("resize", draw);
       const i = "0123456789*#".indexOf(k);
       o.type = "square";
       o.frequency.value = i >= 0 ? 520 + i * 45 : 440;
-      g.gain.value = 0.03;
+      g.gain.value = 0.01;
       o.connect(g).connect(audio.destination);
       o.start();
       o.stop(audio.currentTime + 0.045);
