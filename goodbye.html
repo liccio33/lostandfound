@@ -86,6 +86,36 @@
   #goodbye-credits h1 { font-size: 15px; }
 }
 
+#goodbye-credits {
+  background: transparent;
+}
+
+/* 字幕后面的暗色区域 */
+#goodbye-credits::before {
+  content: "";
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: min(620px, 100%);
+  background: linear-gradient(
+  to right,
+  transparent 0%,
+  rgba(0, 0, 0, 0.45) 25%,
+  rgba(0, 0, 0, 0.45) 75%,
+  transparent 100%
+);
+
+  pointer-events: none;
+}
+
+#goodbye-credit-roll {
+  z-index: 1;
+}
+
   </style>
 </head>
 <body>
@@ -96,6 +126,16 @@
     <div class="credit-group credit-opening">
       <h1>LOST &amp; FOUND</h1>
     </div>
+
+    <div class="credit-group">
+  <h2>CREATED FOR</h2>
+  <p>CMAC-240S</p>
+  <p class="credit-detail">
+    Fundamentals of Web-Based<br>
+    Multimedia Communications:<br>
+    The Internet of Care
+  </p>
+</div>
 
     <div class="credit-group">
       <h2>A GAME BY</h2>
@@ -169,8 +209,8 @@
     const DOT_SPACING = 6;
     const SPEED = 3;
     // 分别设置时长（毫秒），两者同时开始。
-    const TUNNEL_DURATION = 28000;  // 隧道：28秒
-    const CREDITS_DURATION = 40000; // 字幕：40秒
+    const TUNNEL_DURATION = 18000;  // 隧道：28秒
+    const CREDITS_DURATION = 15000; // 字幕：40秒
     const TUNNEL_PATH_SECONDS = 9; // 保留原来经过的隧道路径
     const BRIGHTNESS = 2.1;
 
@@ -643,13 +683,36 @@ gl_FragColor = vec4(vec3(visible), 1.0);
       // 字幕有独立的播放进度，不再跟随隧道时长。
       window.GoodbyeCredits?.update(creditsProgress);
 
-      if (tunnelProgress < 1) {
-        const secondsLeft = TUNNEL_PATH_SECONDS * (1 - tunnelProgress);
-        renderTunnel(secondsLeft);
-      } else {
-        // 隧道先结束时淡出，字幕继续在黑底上滚动。
-        canvas.style.opacity = "0";
-      }
+if (tunnelProgress < 1) {
+  const secondsLeft =
+    TUNNEL_PATH_SECONDS * (1 - tunnelProgress);
+
+  renderTunnel(secondsLeft);
+
+  // 最后1.8秒，边移动边淡出
+  const fadeDuration = Math.min(
+    1800,
+    Math.max(1, TUNNEL_DURATION)
+  );
+
+  const fadeStart = Math.max(
+    0,
+    TUNNEL_DURATION - fadeDuration
+  );
+
+  if (elapsed >= fadeStart) {
+    const fadeProgress = Math.min(
+      1,
+      (elapsed - fadeStart) / fadeDuration
+    );
+
+    canvas.style.transition = "none";
+    canvas.style.opacity = String(1 - fadeProgress);
+  }
+} else {
+  canvas.style.transition = "none";
+  canvas.style.opacity = "0";
+}
 
       // 两者都完成，才出现最终感谢语。
       if (tunnelProgress >= 1 && creditsProgress >= 1) {

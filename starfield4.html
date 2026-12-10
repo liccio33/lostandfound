@@ -625,7 +625,12 @@ if (!document.getElementById("goodbye-screen")) {
 
   screen.id = "goodbye-screen";
   screen.title = "Goodbye";
-  screen.src = "./goodbye.html";
+  const goodbyeURL = new URL("./goodbye.html", document.baseURI);
+
+// 每次进入都重新读取，避免加载旧缓存
+goodbyeURL.searchParams.set("v", Date.now().toString());
+
+screen.src = goodbyeURL.href;
   screen.allow = "autoplay; fullscreen";
 
   screen.style.cssText = `

@@ -294,19 +294,16 @@ requestAnimationFrame(frame);
 const INTRO_DIALOGUE = [
   "That's the last one.",
   "Thank you for helping today.",
-  "We'll never meet the people these belonged to.",
-  "There's only so much their things can tell us.",
   "...",
-  "Still... I wonder what they liked looking at.",
-  "Or who they were hoping to hear from.",
-  "Maybe that tune meant something to someone.",
+"There's a lot we'll never know about the people these belonged to.",
+"These were probably just ordinary things to them.",
+"We can't return them. But we can keep a little of their story here.",
+"What they wanted to see. What they chose to keep.",
+"I think that counts for something.",
   "...",
-  "I suppose we won't know for sure.",
-  "...",
-  "What do you think they were like?",
-    "Oh! Before you go—",
+  "Oh! Before you go—",
   "This is yours.",
-  "I was supposed to give it to you this morning."
+  "I was supposed to give it to you earlier."
 ];
 
 const dialogueLayer =
