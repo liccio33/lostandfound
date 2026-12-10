@@ -6,7 +6,12 @@
 
   // 两段背景音乐的音量都在这里改。
   const BACKGROUND_VOLUME = 0.05;
-  const ENDING_VOLUME = 0.02;
+  const ENDING_VOLUME = 0.03;
+
+  // 结尾音乐：只在进入这首曲目时渐入。
+  const ENDING_FADE_IN = 3000;     // 渐入时长（毫秒），0 为关闭
+  const ENDING_SPEED = 0.9;          // 1 原速；0.9 稍慢；1.1 稍快
+  const ENDING_PRESERVE_PITCH = true; // true：改变速度时保持原音高
 
   const baseURL = document.currentScript.src;
   const tracks = {
@@ -31,6 +36,55 @@
   let currentTrack = null;
   let pendingTime = null;
   let ready = false;
+  let fadeFrame = null;
+  let fadePending = false;
+  let fading = false;
+  let fadeVersion = 0;
+
+  function setSpeed(name) {
+    const speed = name === "ending" ? ENDING_SPEED : 1;
+    audio.playbackRate = Math.max(0.5, Math.min(2,
+      Number.isFinite(speed) ? speed : 1));
+    audio.preservesPitch = name === "ending"
+      ? ENDING_PRESERVE_PITCH : true;
+  }
+
+  function cancelFade() {
+    fadeVersion += 1;
+    if (fadeFrame !== null) cancelAnimationFrame(fadeFrame);
+    fadeFrame = null;
+    fadePending = false;
+    fading = false;
+  }
+
+  function startFade() {
+    if (!ready || !fadePending || currentTrack !== "ending") return;
+    if (audio.currentSrc && audio.currentSrc !== tracks.ending.url) return;
+
+    fadePending = false;
+    fading = true;
+    const version = fadeVersion;
+    const startedAt = performance.now();
+    const duration = Math.max(1, ENDING_FADE_IN);
+    const target = tracks.ending.volume;
+
+    function step(now) {
+      if (version !== fadeVersion || currentTrack !== "ending") return;
+      const progress = Math.max(0, Math.min(1, (now - startedAt) / duration));
+      audio.volume = target * progress;
+      if (progress < 1) {
+        fadeFrame = requestAnimationFrame(step);
+      } else {
+        fadeFrame = null;
+        fading = false;
+      }
+    }
+
+    fadeFrame = requestAnimationFrame(step);
+  }
+
+  // 真正开始播放后才计时，不把加载、等待点击的时间算入渐入。
+  audio.addEventListener("playing", startFade);
 
   function play() {
     audio.play().catch(error => {
@@ -70,19 +124,28 @@
 
     // 同一首歌只调整音量，不重新设置 src，也不归零。
     if (currentTrack === name) {
-      audio.volume = track.volume;
+      setSpeed(name);
+      // 跨页面沿用同一首曲目，不打断正在进行的渐入。
+      if (!fadePending && !fading) audio.volume = track.volume;
       play();
       return;
     }
 
     save();
+    cancelFade();
     audio.pause();
     ready = false;
     currentTrack = name;
     pendingTime = readTime(name);
     audio.dataset.progressKey = track.key;
-    audio.volume = track.volume;
+    const resumingGoodbye = name === "ending"
+      && /\/goodbye\.html$/i.test(location.pathname)
+      && pendingTime > 0;
+    fadePending = name === "ending" && ENDING_FADE_IN > 0
+      && !resumingGoodbye;
+    audio.volume = fadePending ? 0 : track.volume;
     audio.src = track.url;
+    setSpeed(name);
     play();
   }
 
@@ -97,7 +160,10 @@
       pendingTime = null;
     }
     ready = true;
+    setSpeed(currentTrack);
     play();
+    // 如果 loadedmetadata 时已在播放，也能正确接上渐入。
+    if (!audio.paused && audio.readyState >= 3) startFade();
   });
 
   audio.addEventListener("error", () => {
